@@ -53,7 +53,14 @@ export async function rutaDeIngreso(ruta, d, url, env, base) {
   if (ruta === "/acceso/opciones-registrar") {
     const codigo = typeof d?.codigo === "string" ? d.codigo.trim().slice(0, 200) : "";
     const h = await huella(codigo), r = await base.revisarCodigo(h, await inicial(env));
-    if (r.error) return r;
+    if (r.motivo === "no coincide" && !(await base.accesos()).length) {
+      // Todavía no entró nadie: se explica qué falta, sin mostrar nunca el código.
+      const largo = env.CODIGO_INICIAL?.trim().length ?? 0;
+      if (!largo) return mal("El código inicial todavía no está cargado en Cloudflare (CODIGO_INICIAL, en restoazulyoro-admin).", 403);
+      if (largo < CODIGO_MIN) return mal(`El código inicial cargado en Cloudflare es muy corto: tiene que tener ${CODIGO_MIN} caracteres o más.`, 403);
+      return mal("El código no coincide con el que está cargado en Cloudflare. Fijate en mayúsculas, espacios y tildes.", 403);
+    }
+    if (r.error) return mal(r.error, r.estado);
     const o = await generateRegistrationOptions({
       ...rp, rpName: "Azul & Oro", userName: r.nombre, userDisplayName: r.nombre, attestationType: "none",
       authenticatorSelection: { residentKey: "required", userVerification: "required" },

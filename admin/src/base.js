@@ -84,8 +84,9 @@ export class Base extends DurableObject {
     if (this.uno("SELECT COUNT(*) AS n FROM fallos").n >= 20) return mal("Hubo muchos intentos fallidos. Esperá una hora.", 429);
     const nombre = this.nombreDelCodigo(huella, inicial);
     if (nombre) return { nombre };
+    if (this.uno("SELECT 1 FROM codigos_usados WHERE huella = ?", huella)) return mal("Ese código ya se usó. Si registraste este celular, tocá Entrar.", 403);
     this.sql.exec("INSERT INTO fallos (cuando) VALUES (?)", Date.now());
-    return mal("El código no es válido, ya se usó o venció.", 403);
+    return { ...mal("El código no es válido o venció.", 403), motivo: "no coincide" };
   }
   registrar(codigo, inicial, llave, sesion, vence) {
     return this.ctx.storage.transactionSync(() => {
