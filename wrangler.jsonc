@@ -1,5 +1,9 @@
 {
   "name": "restoazulyoro",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public", "not_found_handling": "404-page" }
+  "main": "src/sitio.js",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "not_found_handling": "404-page", "run_worker_first": ["/api/*", "/foto/*"] },
+  // Canal interno de solo lectura con la base de datos del panel.
+  "services": [{ "binding": "CARTA", "service": "restoazulyoro-admin", "entrypoint": "Publico" }]
 }
