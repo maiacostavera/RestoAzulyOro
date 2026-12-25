@@ -2,7 +2,7 @@
 :root{color-scheme:dark;--noche:#011231;--carta:#0a2352;--alto:#133470;--oro:#fdb913;--gris:#b4c6e6;--linea:#24457f;--rojo:#ffb3ad}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;min-height:100dvh;background:var(--noche) radial-gradient(60rem 32rem at 10% -8rem,#0b4bb0,transparent) no-repeat;color:#fff;font:1rem/1.45 Archivo,system-ui,sans-serif;padding-bottom:12rem}
-h1,h2,p{margin:0}h1{font-size:1.15rem;font-weight:850;font-stretch:115%}h2{font-size:1.6rem;font-weight:850;font-stretch:115%;letter-spacing:-.015em;overflow-wrap:anywhere;line-height:1.1}
+h1,h2,p{margin:0}h1{font-size:1.15rem;font-weight:850;font-stretch:115%}h2{font-size:1.6rem;font-weight:850;font-stretch:115%;letter-spacing:-.015em;overflow-wrap:break-word;line-height:1.1}
 header{display:flex;align-items:center;gap:.75rem;padding:max(.9rem,env(safe-area-inset-top)) 1rem .7rem;max-width:64rem;margin:auto}
 header div{flex:1;min-width:0}header p{font-size:.88rem;color:var(--gris);overflow:hidden;text-overflow:ellipsis}header img{border-radius:.8rem}
 header a{color:var(--oro);font-weight:700;padding:.6rem .2rem;text-underline-offset:.3em}
@@ -79,3 +79,11 @@ h3{margin:0;font-size:1.2rem;font-weight:800}main>section>.ayuda{margin-bottom:1
 #metricas svg{display:block;margin-top:.7rem}#metricas svg text{fill:var(--gris);font:500 12px Archivo,sans-serif}.guia{stroke:var(--linea);stroke-width:1}.columna path{transition:opacity .15s}.con-elegida .columna:not(.elegida) path{opacity:.45}
 .nota-grafico{min-height:3rem;margin:.6rem 0;font-weight:600}summary{cursor:pointer;font-weight:700;min-height:2.75rem;display:list-item;line-height:2.75rem}.rueda{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}#metricas th,#metricas td{text-align:right;padding:.5rem .4rem;border-top:1px solid var(--linea);white-space:nowrap}#metricas th:first-child,#metricas td:first-child{text-align:left}
 .top{margin:.6rem 0 0;padding-left:1.4rem}.top li{padding:.4rem 0}.top li span{margin-right:.8rem}.top strong{color:var(--gris);font-weight:600}
+/* En iPhone los campos de fecha y hora ignoran el ancho si conservan su aspecto propio o tienen relleno a los costados. */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;padding:.4rem 0!important;text-align:center;font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;color:#fff!important}
+input::-webkit-date-and-time-value{text-align:center;margin:0}input::-webkit-datetime-edit{padding:0 0 0 .7rem}input::-webkit-calendar-picker-indicator{margin:0 .5rem 0 0}
+.fechas input,.turno input{min-height:2.75rem;border-color:#3d5f9e;border-radius:.7rem}
+.turno{grid-template-columns:3.6rem minmax(0,1fr) .7rem minmax(0,1fr);font-size:.95rem}.turno span:nth-of-type(2){text-align:center}
+.titulo{flex-wrap:wrap;gap:.6rem .8rem}.titulo h2{flex:1 1 auto;max-width:100%}.titulo button,.datos .fila button{min-height:2.75rem;font-size:.92rem;padding:.35rem .85rem;border-radius:.7rem}.titulo .fila{gap:.45rem}
+.chips-fijas button{min-height:2.75rem;font-size:.88rem;border-radius:.7rem}#categorias button{font-size:.95rem;padding:.35rem .9rem;border-radius:.7rem}
+@media(max-width:480px){h2{font-size:1.45rem}}

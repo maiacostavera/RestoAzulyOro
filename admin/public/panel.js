@@ -89,7 +89,7 @@ function dibujar() {
         return c;
       });
       campos.push(par);
-      fila.append(crear("span", "", `Turno ${k + 1}`), par[0], crear("span", "", "a"), par[1]);
+      fila.append(crear("span", "", `Turno ${k + 1}`), par[0], crear("span", "", "–"), par[1]);
       caja.append(fila);
     }
     return caja;
