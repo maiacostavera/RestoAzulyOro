@@ -2,7 +2,7 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Panel | Azul &amp; Oro</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#011231">
@@ -13,63 +13,83 @@
 </head>
 <body>
 <header>
-  <img src="/img/icono.png" alt="" width="48" height="48">
+  <img src="/img/icono.png" alt="" width="44" height="44">
   <div><h1>Azul &amp; Oro</h1><p id="quien"></p></div>
-  <button type="button" id="salir">Salir</button>
+  <a href="https://restoazulyoro.mailenstudio.workers.dev" target="_blank" rel="noopener">Ver sitio</a>
 </header>
-<main id="panel" hidden>
-  <section>
-    <label class="llave"><input type="checkbox" id="cerrado"> <span><strong>Hoy cerrado</strong><br>Mañana vuelve solo al horario normal.</span></label>
-  </section>
-  <section aria-labelledby="t-carta">
-    <div class="titulo"><h2 id="t-carta">Carta</h2><button type="button" id="nueva-categoria">Nueva categoría</button></div>
-    <div id="carta"></div>
-  </section>
-  <section aria-labelledby="t-horarios">
-    <div class="titulo"><h2 id="t-horarios">Horarios</h2><button type="button" id="copiar">Copiar lunes a todos</button></div>
-    <p class="ayuda">Dejá vacío el turno que no abran.</p>
-    <div id="horarios"></div>
-  </section>
-  <section class="fila"><button type="button" id="ver-historial">Ver cambios anteriores</button><button type="button" id="ver-accesos">Quién puede entrar</button></section>
-</main>
 <p id="cargando" class="cargando">Cargando la carta…</p>
-<div id="barra" class="barra" hidden><button type="button" id="descartar">Descartar</button><button type="button" id="publicar" class="oro">Publicar cambios</button></div>
-<p id="aviso" class="aviso" role="status" hidden></p>
+<main id="panel" hidden>
+  <section id="v-carta" aria-label="Carta">
+    <div class="chips"><nav id="categorias" aria-label="Categorías"></nav></div>
+    <div class="titulo"><h2 id="t-categoria"></h2><div class="fila"><button type="button" id="ordenar" aria-pressed="false">Ordenar</button><button type="button" id="editar-categoria">Editar</button></div></div>
+    <ul id="productos"></ul>
+    <button type="button" id="agregar" class="agregar">Agregar producto</button>
+  </section>
+  <section id="v-horarios" aria-labelledby="t-horarios" hidden>
+    <h2 id="t-horarios">Horarios</h2>
+    <label class="tarjeta llave"><span><strong>Hoy cerrado</strong><br>Mañana vuelve solo al horario normal.</span><input type="checkbox" role="switch" id="cerrado"></label>
+    <div id="horarios"></div>
+    <button type="button" id="copiar" class="agregar">Copiar el lunes a toda la semana</button>
+  </section>
+  <section id="v-mas" aria-labelledby="t-mas" hidden>
+    <h2 id="t-mas">Más opciones</h2>
+    <button type="button" id="ver-accesos" class="tarjeta opcion"><strong>Quién puede entrar</strong><span>Invitá o quitá personas</span></button>
+    <button type="button" id="ver-historial" class="tarjeta opcion"><strong>Cambios anteriores</strong><span>Volvé a una versión guardada</span></button>
+    <button type="button" id="salir" class="tarjeta opcion"><strong>Salir</strong><span>Cerrar el panel en este dispositivo</span></button>
+  </section>
+</main>
+<div id="aviso" class="aviso" role="status" hidden></div>
+<div class="pie">
+  <div id="barra" class="barra" hidden><button type="button" id="descartar">Descartar</button><button type="button" id="publicar" class="oro">Publicar cambios</button></div>
+  <nav id="pestanas" aria-label="Secciones">
+    <button type="button" data-vista="carta" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5zM3.5 14.5h17M5 18h14a0 0 0 0 1 0 0c0 1.5-1 2-2 2H7c-1 0-2-.5-2-2z"/></svg>Carta</button>
+    <button type="button" data-vista="horarios"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Horarios</button>
+    <button type="button" data-vista="mas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Más</button>
+  </nav>
+</div>
 
 <dialog id="editor" aria-labelledby="t-editor">
   <form id="formulario" method="dialog">
     <h2 id="t-editor">Producto</h2>
-    <div class="foto"><img id="e-foto" alt="Foto del producto" hidden><p id="e-sin-foto">Sin foto</p>
-      <div><label class="boton" for="e-archivo">Elegir foto</label><input type="file" id="e-archivo" accept="image/*"><button type="button" id="e-quitar">Quitar foto</button></div></div>
+    <div class="foto-grande"><img id="e-foto" alt="Foto del producto" hidden><p id="e-sin-foto">Una buena foto ayuda a vender</p></div>
+    <div class="fila foto-botones"><label class="boton oro" for="e-archivo">Elegir o sacar foto</label><input type="file" id="e-archivo" accept="image/jpeg,image/png,image/webp"><button type="button" id="e-quitar">Quitar foto</button></div>
     <label for="e-nombre">Nombre</label><input id="e-nombre" maxlength="80" required autocomplete="off">
-    <label for="e-detalle">Descripción</label><textarea id="e-detalle" rows="2" maxlength="240"></textarea>
     <label for="e-precio">Precio en pesos</label><input id="e-precio" inputmode="numeric" autocomplete="off" placeholder="Vacío: dice Consultar">
+    <label for="e-detalle">Descripción</label><textarea id="e-detalle" rows="2" maxlength="240"></textarea>
     <label for="e-categoria">Categoría</label><select id="e-categoria"></select>
-    <label class="llave"><input type="checkbox" id="e-agotado"> <span>Sin stock por ahora</span></label>
     <p id="e-error" class="error" role="alert" hidden></p>
-    <div class="fila"><button type="button" id="e-cancelar">Cancelar</button><button type="submit" class="oro" id="e-listo">Listo</button></div>
+    <div class="fila final"><button type="button" id="e-cancelar">Cancelar</button><button type="submit" class="oro" id="e-listo">Listo</button></div>
     <button type="button" id="e-borrar" class="peligro">Borrar producto</button>
+  </form>
+</dialog>
+<dialog id="editor-categoria" aria-labelledby="t-editor-categoria">
+  <form id="f-categoria" method="dialog">
+    <h2 id="t-editor-categoria">Categoría</h2>
+    <label for="c-nombre">Nombre</label><input id="c-nombre" maxlength="80" required autocomplete="off" placeholder="Ej: Postres">
+    <div id="c-mover" class="fila final"><button type="button" id="c-antes">Mover antes</button><button type="button" id="c-despues">Mover después</button></div>
+    <div class="fila final"><button type="button" id="c-cancelar">Cancelar</button><button type="submit" class="oro">Listo</button></div>
+    <button type="button" id="c-borrar" class="peligro">Borrar categoría</button>
   </form>
 </dialog>
 <dialog id="historial" aria-labelledby="t-historial">
   <h2 id="t-historial">Cambios anteriores</h2>
   <p class="ayuda">Al volver a una versión, se publica en el momento.</p>
   <ul id="versiones" class="filas"></ul>
-  <button type="button" id="h-cerrar">Cerrar</button>
+  <button type="button" id="h-cerrar" class="ancho">Cerrar</button>
 </dialog>
 <dialog id="accesos" aria-labelledby="t-accesos">
   <h2 id="t-accesos">Quién puede entrar</h2>
   <ul id="lista-accesos" class="filas"></ul>
   <form id="invitar">
     <label for="i-nombre">Invitar a otra persona</label><input id="i-nombre" maxlength="40" required autocomplete="off" placeholder="Nombre">
-    <button type="submit" class="oro">Crear invitación</button>
+    <button type="submit" class="oro ancho">Crear invitación</button>
   </form>
   <div id="invitacion" hidden>
     <p>Mandale este enlace solo a <strong id="i-quien"></strong>. Sirve una vez y vence en un día.</p>
     <input id="i-enlace" readonly aria-label="Enlace de invitación">
-    <button type="button" id="i-copiar">Copiar enlace</button>
+    <button type="button" id="i-copiar" class="ancho">Copiar enlace</button>
   </div>
-  <button type="button" id="a-cerrar">Cerrar</button>
+  <button type="button" id="a-cerrar" class="ancho">Cerrar</button>
 </dialog>
 </body>
 </html>

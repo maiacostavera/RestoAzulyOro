@@ -47,35 +47,68 @@ function recibir(d) {
   version = d.version; carta = d.carta; original = JSON.stringify(carta);
   dibujar();
 }
-function mover(lista, i, paso) { [lista[i], lista[i + paso]] = [lista[i + paso], lista[i]]; dibujar(); }
+function mover(lista, i, paso) {
+  if (!lista[i + paso]) return;
+  [lista[i], lista[i + paso]] = [lista[i + paso], lista[i]];
+  dibujar();
+}
+
+let elegida = 0, ordenando = false;
+const CAMARA = "M4 8h3.5l1.5-2.5h6L16.5 8H20v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z";
+function icono(d) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); p.setAttribute("d", d);
+  svg.append(p);
+  return svg;
+}
+
+function tarjeta(c, p, j) {
+  const li = crear("li", p.agotado ? "sin-stock" : "");
+  // Tocar la foto abre directamente la cámara o la galería.
+  const foto = crear("label", "foto"), archivo = crear("input");
+  archivo.type = "file"; archivo.accept = "image/jpeg,image/png,image/webp";
+  archivo.setAttribute("aria-label", `${p.foto ? "Cambiar" : "Agregar"} foto de ${p.nombre}`);
+  foto.append(archivo);
+  if (p.foto) { const img = crear("img"); img.src = `/foto/${p.foto}`; img.alt = ""; img.loading = "lazy"; foto.append(img, crear("span", "cambiar", "Cambiar")); }
+  else foto.append(icono(CAMARA), crear("span", "", "Agregar foto"));
+  archivo.addEventListener("change", async () => {
+    if (!archivo.files[0]) return;
+    foto.classList.add("subiendo");
+    try { p.foto = await subir(await achicar(archivo.files[0])); dibujar(); avisar("Foto lista. Tocá Publicar cambios para que se vea."); } catch (e) { foto.classList.remove("subiendo"); archivo.value = ""; avisar(e.message, true); }
+  });
+  const datos = crear("div", "datos"), pie = crear("div", "fila");
+  if (ordenando) {
+    const sube = boton("↑", () => mover(c.items, j, -1), "", `Subir ${p.nombre}`), baja = boton("↓", () => mover(c.items, j, 1), "", `Bajar ${p.nombre}`);
+    sube.disabled = j === 0; baja.disabled = j === c.items.length - 1;
+    pie.append(sube, baja);
+  } else {
+    const stock = crear("label", "stock"), llave = crear("input");
+    llave.type = "checkbox"; llave.setAttribute("role", "switch"); llave.checked = !p.agotado; llave.setAttribute("aria-label", `Hay stock de ${p.nombre}`);
+    const texto = crear("span", "", p.agotado ? "Sin stock" : "Hay stock");
+    llave.addEventListener("change", () => { p.agotado = !llave.checked; texto.textContent = p.agotado ? "Sin stock" : "Hay stock"; li.classList.toggle("sin-stock", p.agotado); revisar(); });
+    stock.append(llave, texto);
+    pie.append(stock, boton("Editar", () => editar(c, p), "", `Editar ${p.nombre}`));
+  }
+  datos.append(crear("strong", "", p.nombre), crear("span", "precio", pesos(p.precio)), pie);
+  li.append(foto, datos);
+  return li;
+}
 
 function dibujar() {
+  elegida = Math.max(0, Math.min(elegida, carta.menu.length - 1));
+  const c = carta.menu[elegida];
+  $("categorias").replaceChildren(...carta.menu.map((x, i) => {
+    const b = boton(x.categoria || "Sin nombre", () => { elegida = i; ordenando = false; dibujar(); });
+    if (i === elegida) b.setAttribute("aria-current", "true");
+    return b;
+  }), boton("Nueva categoría", () => editarCategoria(null), "nueva"));
+  const activa = $("categorias").querySelector("[aria-current]");
+  if (activa) $("categorias").scrollLeft = activa.offsetLeft - 60;
+  $("t-categoria").textContent = c ? c.categoria || "Sin nombre" : "Tu carta está vacía";
+  $("ordenar").hidden = !c || c.items.length < 2; $("editar-categoria").hidden = $("agregar").hidden = !c;
+  $("ordenar").textContent = ordenando ? "Terminar" : "Ordenar"; $("ordenar").setAttribute("aria-pressed", ordenando);
+  $("productos").replaceChildren(...(c?.items.length ? c.items.map((p, j) => tarjeta(c, p, j)) : [crear("li", "vacio", c ? "Todavía no hay productos acá. Agregá el primero." : "Creá una categoría para empezar.")]));
   $("cerrado").checked = carta.cerradoEl === hoy();
-  $("carta").replaceChildren(...carta.menu.map((c, i) => {
-    const caja = crear("div", "cat"), cabeza = crear("div", "cat-cabeza"), lista = crear("ul", "items");
-    const nombre = crear("input");
-    nombre.value = c.categoria; nombre.maxLength = 80; nombre.setAttribute("aria-label", "Nombre de la categoría");
-    nombre.addEventListener("input", () => { c.categoria = nombre.value; revisar(); });
-    const sube = boton("↑", () => mover(carta.menu, i, -1), "mover", `Subir ${c.categoria}`), baja = boton("↓", () => mover(carta.menu, i, 1), "mover", `Bajar ${c.categoria}`);
-    sube.disabled = i === 0; baja.disabled = i === carta.menu.length - 1;
-    cabeza.append(nombre, sube, baja);
-    c.items.forEach((p, j) => {
-      const li = crear("li", p.agotado ? "agotado" : ""), b = boton("", () => editar(c, p), "producto");
-      const datos = crear("span", "", p.nombre);
-      datos.append(crear("small", "", pesos(p.precio) + (p.agotado ? " · Sin stock" : "")));
-      if (p.foto) { const img = crear("img"); img.src = `/foto/${p.foto}`; img.alt = ""; img.loading = "lazy"; b.append(img); } else b.append(crear("span", "mini"));
-      b.append(datos);
-      const s = boton("↑", () => mover(c.items, j, -1), "mover", `Subir ${p.nombre}`), n = boton("↓", () => mover(c.items, j, 1), "mover", `Bajar ${p.nombre}`);
-      s.disabled = j === 0; n.disabled = j === c.items.length - 1;
-      li.append(b, s, n);
-      lista.append(li);
-    });
-    const pie = crear("div", "fila");
-    pie.append(boton("Agregar producto", () => editar(c, null)));
-    if (!c.items.length) pie.append(boton("Borrar categoría", () => { carta.menu.splice(i, 1); dibujar(); }, "peligro"));
-    caja.append(cabeza, lista, pie);
-    return caja;
-  }));
   $("horarios").replaceChildren(...SEMANA.map((d) => {
     const caja = crear("div", "dia"), t = carta.horarios[d], campos = [];
     caja.append(crear("strong", "", DIAS[d]));
@@ -95,6 +128,46 @@ function dibujar() {
   revisar();
 }
 
+document.querySelectorAll("#pestanas button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#pestanas button").forEach((x) => {
+    if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+    $(`v-${x.dataset.vista}`).hidden = x !== b;
+  });
+  scrollTo(0, 0);
+}));
+$("ordenar").addEventListener("click", () => { ordenando = !ordenando; dibujar(); });
+$("agregar").addEventListener("click", () => editar(carta.menu[elegida], null));
+$("editar-categoria").addEventListener("click", () => editarCategoria(carta.menu[elegida]));
+
+// Editor de categoría
+let cat;
+function editarCategoria(c) {
+  cat = c;
+  $("t-editor-categoria").textContent = c ? "Editar categoría" : "Nueva categoría";
+  $("c-nombre").value = c?.categoria ?? "";
+  $("c-mover").hidden = $("c-borrar").hidden = !c;
+  $("c-antes").disabled = elegida === 0; $("c-despues").disabled = elegida === carta.menu.length - 1;
+  $("editor-categoria").showModal();
+}
+$("f-categoria").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const nombre = $("c-nombre").value.trim();
+  if (!nombre) return;
+  if (cat) cat.categoria = nombre; else elegida = carta.menu.push({ categoria: nombre, items: [] }) - 1;
+  $("editor-categoria").close(); dibujar();
+});
+for (const [id, paso] of [["c-antes", -1], ["c-despues", 1]]) $(id).addEventListener("click", () => {
+  const i = elegida; elegida += paso; mover(carta.menu, i, paso);
+  $("c-antes").disabled = elegida === 0; $("c-despues").disabled = elegida === carta.menu.length - 1;
+});
+$("c-cancelar").addEventListener("click", () => $("editor-categoria").close());
+$("c-borrar").addEventListener("click", () => {
+  const n = cat.items.length;
+  if (!confirm(`¿Borrar ${cat.categoria || "esta categoría"}${n ? ` y sus ${n} productos` : ""}?`)) return;
+  carta.menu.splice(carta.menu.indexOf(cat), 1);
+  $("editor-categoria").close(); dibujar();
+});
+
 // Editor de producto
 let actual, fotoNueva, previa;
 function mostrarFoto(url) {
@@ -109,7 +182,6 @@ function editar(categoria, producto) {
   $("e-nombre").value = producto?.nombre ?? "";
   $("e-detalle").value = producto?.detalle ?? "";
   $("e-precio").value = producto?.precio ? producto.precio.toLocaleString("es-AR") : "";
-  $("e-agotado").checked = producto?.agotado ?? false;
   $("e-categoria").replaceChildren(...carta.menu.map((c, i) => { const o = crear("option", "", c.categoria); o.value = i; o.selected = c === categoria; return o; }));
   $("e-borrar").hidden = !producto;
   $("e-archivo").value = ""; $("e-error").hidden = true;
@@ -120,7 +192,13 @@ function errorEditor(t) { $("e-error").textContent = t; $("e-error").hidden = fa
 
 // Achica la foto en el teléfono. De paso se pierde la ubicación que guardan las cámaras.
 async function achicar(archivo) {
-  const mapa = await createImageBitmap(archivo).catch(() => null);
+  let mapa = await createImageBitmap(archivo).catch(() => null);
+  if (!mapa) {
+    const img = new Image(), url = URL.createObjectURL(archivo);
+    img.src = url;
+    mapa = await img.decode().then(() => img, () => null);
+    URL.revokeObjectURL(url);
+  }
   if (!mapa) throw new Error("No se pudo leer esa foto. Probá con otra o con una captura.");
   const lienzo = document.createElement("canvas"), sacar = (tipo, q) => new Promise((ok) => lienzo.toBlob(ok, tipo, q));
   for (const lado of [1000, 700]) {
@@ -135,6 +213,7 @@ async function achicar(archivo) {
   }
   throw new Error("La foto es muy pesada. Probá con otra.");
 }
+const subir = async (blob) => (await pedir("/api/fotos", { method: "POST", body: blob })).id;
 $("e-archivo").addEventListener("change", async () => {
   const f = $("e-archivo").files[0];
   if (!f) return;
@@ -161,8 +240,8 @@ $("formulario").addEventListener("submit", async (ev) => {
   if (precio === 0 || precio > 10_000_000) return errorEditor("Revisá el precio.");
   $("e-listo").disabled = true;
   try {
-    if (fotoNueva) { actual.foto = (await pedir("/api/fotos", { method: "POST", body: fotoNueva })).id; fotoNueva = null; }
-    const datos = { nombre, detalle: $("e-detalle").value.trim(), precio, foto: actual.foto, agotado: $("e-agotado").checked };
+    if (fotoNueva) { actual.foto = await subir(fotoNueva); fotoNueva = null; }
+    const datos = { nombre, detalle: $("e-detalle").value.trim(), precio, foto: actual.foto, agotado: actual.producto?.agotado ?? false };
     const destino = carta.menu[$("e-categoria").value];
     if (actual.producto) {
       Object.assign(actual.producto, datos);
@@ -173,16 +252,12 @@ $("formulario").addEventListener("submit", async (ev) => {
   $("e-listo").disabled = false;
 });
 
-$("nueva-categoria").addEventListener("click", () => {
-  carta.menu.push({ categoria: "", items: [] });
-  dibujar();
-  $("carta").lastElementChild.querySelector("input").focus();
-});
 $("cerrado").addEventListener("change", () => { carta.cerradoEl = $("cerrado").checked ? hoy() : ""; revisar(); });
 $("copiar").addEventListener("click", () => { for (const d of SEMANA) carta.horarios[d] = structuredClone(carta.horarios[1]); dibujar(); });
 $("descartar").addEventListener("click", () => { if (confirm("¿Descartar los cambios sin publicar?")) { carta = JSON.parse(original); dibujar(); } });
 $("publicar").addEventListener("click", async () => {
   $("publicar").disabled = true;
+  carta.menu = carta.menu.filter((c) => c.categoria.trim() || c.items.length);
   const enviada = JSON.stringify(carta);
   try {
     const d = await enviar("/api/carta", "PUT", { version, carta });

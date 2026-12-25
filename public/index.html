@@ -24,13 +24,14 @@
     <div>
     <h1><span>Azul</span> <span>&amp; Oro</span></h1>
     <p class="rubro">Restobar en La Boca</p>
-    <p class="datos"><a href="#donde">Pilcomayo 1020</a> <span id="resumen"></span></p>
+    <p class="datos"><span id="ahora" class="ahora" hidden></span><a href="#donde">Pilcomayo 1020</a> <span id="resumen"></span></p>
+    <div class="acciones">
+      <a class="boton oro" data-contacto target="_blank" rel="noopener noreferrer">Pedir por WhatsApp</a>
+      <a class="boton borde" href="#menu">Ver el menú</a>
+    </div>
     </div>
   </div>
-  <div class="franja"><div class="acciones">
-    <a class="boton azul" data-contacto target="_blank" rel="noopener noreferrer">Pedir por WhatsApp</a>
-    <a class="boton borde" href="#menu">Ver el menú</a>
-  </div></div>
+  <div class="cinta" aria-hidden="true"><div id="cinta"></div></div>
 </header>
 <main>
   <section id="donde" class="donde" aria-labelledby="t-donde">
@@ -62,6 +63,10 @@
   </nav>
   <p class="chico">Los precios pueden cambiar. El pedido queda firme cuando te lo confirmamos por mensaje.</p>
 </footer>
+<dialog id="ficha" aria-labelledby="f-nombre">
+  <img id="f-foto" alt="" width="1000" height="750">
+  <div class="cuerpo"><h2 id="f-nombre"></h2><p id="f-detalle" class="detalle"></p><p id="f-precio" class="precio"></p><button type="button" id="f-cerrar" class="cerrar">Cerrar</button></div>
+</dialog>
 <button id="ver-pedido" class="ver-pedido" type="button" hidden></button>
 <dialog id="pedido" aria-labelledby="t-pedido">
   <div class="cabeza"><h2 id="t-pedido">Tu pedido</h2><button id="cerrar" type="button" class="cerrar">Cerrar</button></div>

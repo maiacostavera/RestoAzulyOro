@@ -37,13 +37,16 @@ function pintarHorarios(horarios, cerradoEl) {
   $("estado").textContent = hasta ? `Abierto ahora, hasta las ${hasta}` : cerrado ? "Hoy está cerrado" : "Cerrado en este momento";
   $("estado").classList.toggle("abierto", Boolean(hasta));
   $("estado").hidden = false;
+  $("ahora").textContent = hasta ? "Abierto ahora" : cerrado ? "Hoy cerrado" : "Cerrado ahora";
+  $("ahora").classList.toggle("abierto", Boolean(hasta));
+  $("ahora").hidden = false;
   const fila = (titulo, texto, clase) => {
     const tr = crear("tr", clase), th = crear("th", "", titulo);
     th.scope = "row";
     tr.append(th, crear("td", "", texto));
     $("horarios").tBodies[0].append(tr);
   };
-  $("resumen").textContent = cerrado ? "Hoy cerrado" : `Hoy: ${(horarios[ahora.dia] ?? []).map(([a, c]) => `${a} a ${c}`).join(" y ") || "cerrado"}`;
+  $("resumen").textContent = cerrado ? "" : `Hoy: ${(horarios[ahora.dia] ?? []).map(([a, c]) => `${a} a ${c}`).join(" y ") || "cerrado"}`;
   const semana = [1, 2, 3, 4, 5, 6, 0].map((d) => [d, horarios[d] ?? []]);
   if (semana.every(([, t]) => JSON.stringify(t) === JSON.stringify(semana[0][1]))) {
     // Mismo horario siempre: alcanza con mostrar los turnos.
@@ -56,6 +59,7 @@ function pintarHorarios(horarios, cerradoEl) {
 }
 
 const pedido = new Map();
+const controles = []; // el "+" de cada plato, que muestra cuántos hay en el pedido
 function cambiar(item, categoria, delta) {
   const cantidad = (pedido.get(item)?.cantidad ?? 0) + delta;
   if (cantidad > 0) pedido.set(item, { nombre: item.nombre, precio: item.precio, categoria, cantidad });
@@ -66,6 +70,7 @@ function actualizarEnlace() { $("enviar").href = linkWhatsApp(LOCAL.whatsapp, me
 function pintar() {
   const lineas = [...pedido.values()];
   const unidades = lineas.reduce((s, l) => s + l.cantidad, 0);
+  controles.forEach((dibujar) => dibujar());
   $("ver-pedido").hidden = !unidades;
   $("ver-pedido").textContent = `Ver pedido (${unidades}) · ${pesos(total(lineas))}`;
   $("total").textContent = pesos(total(lineas));
@@ -90,44 +95,93 @@ function pintar() {
   if (!unidades && $("pedido").open) $("pedido").close();
 }
 
-function pintarMenu(menu) { menu.forEach(({ categoria, items }, i) => {
-  if (!items.length) return;
-  const grupo = crear("section", "grupo"), lista = crear("ul", "lista");
-  grupo.id = `cat-${i}`;
-  for (const item of items) {
-    const li = crear("li", "plato");
-    if (item.foto) {
-      const img = crear("img", "foto");
-      img.src = `/foto/${item.foto}`; img.alt = ""; img.loading = "lazy"; img.width = 88; img.height = 88;
-      li.classList.add("con-foto");
-      li.append(img);
-    }
-    li.append(crear("span", "nombre", item.nombre), crear("span", "precio", item.precio ? pesos(item.precio) : "Consultar"));
-    if (item.detalle) li.append(crear("p", "detalle", item.detalle));
-    if (item.agotado) li.append(crear("p", "agotado", "Sin stock por ahora"));
-    else if (item.precio && LOCAL.whatsapp) {
-      const b = crear("button", "sumar", "Agregar");
-      b.type = "button";
-      b.setAttribute("aria-label", `Agregar ${item.nombre}`);
-      b.addEventListener("click", () => cambiar(item, categoria, 1));
-      li.append(b);
-    }
-    li.addEventListener("pointermove", (e) => {
-      const r = li.getBoundingClientRect();
-      li.style.setProperty("--x", `${e.clientX - r.left}px`);
-      li.style.setProperty("--y", `${e.clientY - r.top}px`);
-    });
-    lista.append(li);
+const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const aparecer = new IntersectionObserver((vistos) => vistos.forEach((v) => {
+  if (v.isIntersecting) { v.target.classList.add("visto"); aparecer.unobserve(v.target); }
+}), { rootMargin: "0px 0px -6% 0px" });
+// Marca en la barra la categoría que se está viendo.
+const enPantalla = new IntersectionObserver((vistos) => vistos.forEach((v) => {
+  if (!v.isIntersecting) return;
+  for (const a of $("categorias").children) {
+    const es = a.hash === `#${v.target.id}`;
+    if (es) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    if (es) $("categorias").scrollTo({ left: a.offsetLeft - 40, behavior: quieto ? "auto" : "smooth" });
   }
-  grupo.append(crear("h3", "", categoria), lista);
-  $("platos").append(grupo);
-  const a = crear("a", "", categoria); a.href = `#cat-${i}`;
-  $("categorias").append(a);
-});
-$("categorias").hidden = !menu.length;
-$("sin-menu").hidden = Boolean(menu.length);
+}), { rootMargin: "-20% 0px -70% 0px" });
+
+function controlDe(item, categoria) {
+  const caja = crear("div", "control");
+  const boton = (signo, delta, accion) => {
+    const b = crear("button", "paso", signo);
+    b.type = "button"; b.setAttribute("aria-label", `${accion} ${item.nombre}`);
+    b.addEventListener("click", () => cambiar(item, categoria, delta));
+    return b;
+  };
+  const menos = boton("−", -1, "Sacar"), cuenta = crear("span", "cuenta"), mas = boton("+", 1, "Agregar");
+  cuenta.setAttribute("role", "status");
+  caja.append(menos, cuenta, mas);
+  const dibujar = () => {
+    const n = pedido.get(item)?.cantidad ?? 0;
+    if (!n && document.activeElement === menos) mas.focus();
+    menos.hidden = !n; cuenta.textContent = n || "";
+    caja.classList.toggle("activo", n > 0);
+  };
+  controles.push(dibujar); dibujar();
+  return caja;
+}
+function abrirFicha(item) {
+  $("f-foto").src = `/foto/${item.foto}`; $("f-foto").alt = item.nombre;
+  $("f-nombre").textContent = item.nombre; $("f-detalle").textContent = item.detalle ?? "";
+  $("f-precio").textContent = item.precio ? pesos(item.precio) : "Consultar";
+  $("ficha").showModal();
 }
 
+function pintarMenu(menu) {
+  const visibles = menu.filter((c) => c.items.length);
+  visibles.forEach(({ categoria, items }, i) => {
+    const grupo = crear("section", "grupo"), lista = crear("ul", "lista");
+    grupo.id = `cat-${i}`;
+    for (const item of items) {
+      const li = crear("li", item.agotado ? "plato sin" : "plato"), datos = crear("div", "cuerpo"), pie = crear("div", "fondo");
+      if (item.foto) {
+        const b = crear("button", "ver-foto"), img = crear("img");
+        b.type = "button"; b.setAttribute("aria-label", `Ver foto de ${item.nombre}`);
+        img.src = `/foto/${item.foto}`; img.alt = ""; img.loading = "lazy"; img.width = 300; img.height = 300;
+        b.append(img); b.addEventListener("click", () => abrirFicha(item));
+        li.classList.add("con-foto"); li.append(b);
+      }
+      datos.append(crear("h4", "nombre", item.nombre));
+      if (item.detalle) datos.append(crear("p", "detalle", item.detalle));
+      pie.append(crear("span", "precio", item.precio ? pesos(item.precio) : "Consultar"));
+      if (item.agotado) pie.append(crear("span", "agotado", "Sin stock por ahora"));
+      else if (item.precio && LOCAL.whatsapp) pie.append(controlDe(item, categoria));
+      datos.append(pie); li.append(datos);
+      li.addEventListener("pointermove", (e) => {
+        const r = li.getBoundingClientRect();
+        li.style.setProperty("--x", `${e.clientX - r.left}px`);
+        li.style.setProperty("--y", `${e.clientY - r.top}px`);
+      });
+      if (!quieto) { li.classList.add("aparece"); aparecer.observe(li); }
+      lista.append(li);
+    }
+    grupo.append(crear("h3", "", categoria), lista);
+    $("platos").append(grupo);
+    const a = crear("a", "", categoria); a.href = `#cat-${i}`;
+    $("categorias").append(a);
+    enPantalla.observe(grupo);
+  });
+  $("categorias").hidden = !visibles.length;
+  $("sin-menu").hidden = Boolean(visibles.length);
+  // Dos mitades iguales para que la cinta gire sin cortes.
+  for (let k = 0; k < 2; k++) {
+    const mitad = crear("div");
+    for (let v = 0; v < 3; v++) for (const c of visibles) mitad.append(crear("span", "", c.categoria));
+    $("cinta").append(mitad);
+  }
+}
+
+$("f-cerrar").addEventListener("click", () => $("ficha").close());
+$("ficha").addEventListener("click", (e) => { if (e.target === $("ficha")) $("ficha").close(); });
 $("ver-pedido").addEventListener("click", () => $("pedido").showModal());
 $("cerrar").addEventListener("click", () => $("pedido").close());
 $("nota").addEventListener("input", actualizarEnlace);
