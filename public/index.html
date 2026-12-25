@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azul y Oro Restobar | Menú y pedidos</title>
+<meta name="description" content="Menú, horarios y ubicación de Azul y Oro Restobar. Armá tu pedido y mandalo por WhatsApp.">
+<meta name="theme-color" content="#001f47">
+<link rel="icon" href="/img/icono.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/estilos.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<a class="saltar" href="#menu">Ir al menú</a>
+<header class="hero">
+  <div class="luces" aria-hidden="true"><i></i><i></i></div>
+  <nav class="barra" aria-label="Principal">
+    <a href="#menu">Menú</a><a href="#donde">Dónde estamos</a>
+  </nav>
+  <div class="marca">
+    <img id="logo" class="logo" alt="Logo de Azul y Oro Restobar" width="132" height="132" hidden>
+    <h1><span>Azul</span> <span>y Oro</span></h1>
+    <p class="rubro">Restobar</p>
+  </div>
+  <div class="franja"><div class="acciones">
+    <a class="boton azul" data-contacto target="_blank" rel="noopener noreferrer">Pedir por WhatsApp</a>
+    <a class="boton borde" href="#menu">Ver el menú</a>
+  </div></div>
+</header>
+<main>
+  <section id="donde" class="donde" aria-labelledby="t-donde">
+    <div>
+      <h2 id="t-donde">Dónde y cuándo</h2>
+      <p id="estado" class="estado" hidden></p>
+      <p id="direccion" class="direccion"></p>
+      <a id="llegar" class="enlace" target="_blank" rel="noopener noreferrer" hidden>Cómo llegar</a>
+      <table id="horarios" class="horarios" hidden><caption>Horarios</caption><tbody></tbody></table>
+      <p id="sin-horarios">Consultanos el horario de hoy por mensaje.</p>
+    </div>
+    <div id="mapa" class="mapa" hidden></div>
+  </section>
+  <section id="menu" class="menu" aria-labelledby="t-menu">
+    <h2 id="t-menu">Menú</h2>
+    <nav id="categorias" class="categorias" aria-label="Categorías del menú" hidden></nav>
+    <div id="platos"></div>
+    <p id="sin-menu" class="aviso" hidden>Estamos cargando la carta. Mientras tanto, mirala en <a data-instagram target="_blank" rel="noopener noreferrer">nuestro Instagram</a>.</p>
+    <noscript><p class="aviso">Para ver el menú activá JavaScript en tu navegador.</p></noscript>
+  </section>
+</main>
+<footer class="pie">
+  <p class="pie-marca">Azul y Oro <span>Restobar</span></p>
+  <nav aria-label="Pie de página">
+    <a href="/terminos">Términos y condiciones</a>
+    <a href="/terminos#privacidad">Privacidad</a>
+    <a data-instagram target="_blank" rel="noopener noreferrer">Instagram</a>
+  </nav>
+  <p class="chico">Los precios pueden cambiar. El pedido queda firme cuando te lo confirmamos por mensaje.</p>
+</footer>
+<button id="ver-pedido" class="ver-pedido" type="button" hidden></button>
+<dialog id="pedido" aria-labelledby="t-pedido">
+  <div class="cabeza"><h2 id="t-pedido">Tu pedido</h2><button id="cerrar" type="button" class="cerrar">Cerrar</button></div>
+  <ul id="lineas"></ul>
+  <p class="total">Total <strong id="total"></strong></p>
+  <label for="nota">Tu nombre y aclaraciones</label>
+  <textarea id="nota" rows="3" maxlength="400" placeholder="Ej: soy Caro, sin cebolla"></textarea>
+  <a id="enviar" class="boton oro" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+  <p class="chico">Se abre WhatsApp con el pedido escrito. Falta que toques enviar.</p>
+</dialog>
+</body>
+</html>
