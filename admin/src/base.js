@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { fotosDe } from "../../compartido/carta.js";
-import { diaDe } from "../../compartido/ventas.js";
+import { diaDe, periodo } from "../../compartido/ventas.js";
 import { LOCAL, MENU } from "../../public/datos.js";
 import { validarCarta } from "../../compartido/carta.js";
 
@@ -154,6 +154,11 @@ export class Base extends DurableObject {
   }
   borrarCarga(id) {
     return this.uno("DELETE FROM ventas WHERE id = ? AND clave IS NULL RETURNING id", id) ? { ok: true } : mal("Esa carga ya no está.", 404);
+  }
+  // Histórico: desde lo primero que se registró hasta hoy.
+  historico() {
+    const hoy = diaDe(Date.now());
+    return this.metricas(periodo(this.uno("SELECT MIN(dia) AS d FROM ventas WHERE estado <> 'cancelado'").d ?? hoy, hoy));
   }
   metricas(p) {
     const porDia = (a, b) => this.sql.exec("SELECT dia, canal, SUM(pedidos) AS pedidos, SUM(total) AS total FROM ventas WHERE estado = 'confirmado' AND dia BETWEEN ? AND ? GROUP BY dia, canal ORDER BY dia", a, b).toArray();

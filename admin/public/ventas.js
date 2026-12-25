@@ -40,10 +40,11 @@ function rango(nombre) {
   const desde = { hoy: h, semana: sumar(h, -((new Date(h).getUTCDay() + 6) % 7)), mes: `${h.slice(0, 8)}01`, treinta: sumar(h, -29) }[nombre];
   $("desde").value = desde; $("hasta").value = h;
 }
+const historico = () => document.querySelector("[data-rango=todo]").hasAttribute("aria-current");
 function elegir(nombre) {
   document.querySelectorAll("[data-rango]").forEach((b) => { if (b.dataset.rango === nombre) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
 }
-document.querySelectorAll("[data-rango]").forEach((b) => b.addEventListener("click", () => { elegir(b.dataset.rango); rango(b.dataset.rango); abrirVentas(); }));
+document.querySelectorAll("[data-rango]").forEach((b) => b.addEventListener("click", () => { elegir(b.dataset.rango); if (!historico()) rango(b.dataset.rango); abrirVentas(); }));
 for (const id of ["desde", "hasta"]) $(id).addEventListener("change", () => { elegir(null); if ($("desde").value && $("hasta").value) abrirVentas(); });
 
 const totales = (filas) => filas.reduce((s, f) => ({ total: s.total + f.total, pedidos: s.pedidos + f.pedidos }), { total: 0, pedidos: 0 });
@@ -60,7 +61,7 @@ function dato(titulo, valor, antes, ahora, conocido) {
 // Hasta 31 días se ve por día, hasta 4 meses por semana y después por mes.
 function agrupar(m) {
   const dias = (Date.parse(m.hasta) - Date.parse(m.desde)) / 86_400_000 + 1, modo = dias <= 31 ? "día" : dias <= 124 ? "semana" : "mes";
-  const grupos = new Map();
+  const grupos = new Map(), anios = m.desde.slice(0, 4) !== m.hasta.slice(0, 4);
   const clave = (d) => (modo === "día" ? d : modo === "mes" ? d.slice(0, 7) : sumar(m.desde, Math.floor((Date.parse(d) - Date.parse(m.desde)) / 604_800_000) * 7));
   for (let d = m.desde; d <= m.hasta; d = sumar(d, 1)) {
     const k = clave(d), g = grupos.get(k) ?? { desde: d, canales: {} };
@@ -69,8 +70,8 @@ function agrupar(m) {
   for (const f of m.actual) { const g = grupos.get(clave(f.dia)).canales; g[f.canal] = (g[f.canal] ?? 0) + f.total; }
   return { modo, barras: [...grupos.values()].map((g) => ({
     ...g, total: Object.values(g.canales).reduce((a, b) => a + b, 0),
-    corto: modo === "mes" ? fecha(g.desde, { month: "short" }) : dias <= 7 ? fecha(g.desde, { weekday: "short", day: "numeric" }) : fecha(g.desde, { day: "numeric", month: "numeric" }),
-    largo: g.desde === g.hasta ? fecha(g.desde, { weekday: "long", day: "numeric", month: "long" }) : `${fecha(g.desde)} al ${fecha(g.hasta)}`,
+    corto: modo === "mes" ? fecha(g.desde, { month: "short", ...(anios && { year: "2-digit" }) }) : dias <= 7 ? fecha(g.desde, { weekday: "short", day: "numeric" }) : fecha(g.desde, { day: "numeric", month: "numeric" }),
+    largo: modo === "mes" ? fecha(g.desde, { month: "long", year: "numeric" }) : g.desde === g.hasta ? fecha(g.desde, { weekday: "long", day: "numeric", month: "long" }) : `${fecha(g.desde)} al ${fecha(g.hasta)}`,
   })) };
 }
 function svg(tag, atributos, texto) {
@@ -94,7 +95,7 @@ function grafico(m, ancho) {
   const g = svg("svg", { viewBox: `0 0 ${ancho} ${alto}`, width: ancho, height: alto, role: "img", "aria-label": `Ventas por ${modo}. El detalle está en la tabla de abajo.` });
   const y = (v) => arriba + util * (1 - v / max), paso = (ancho - izq) / barras.length, grosor = Math.max(3, Math.min(24, paso * 0.66));
   for (const v of [0, max / 2, max]) g.append(svg("line", { x1: izq, x2: ancho, y1: y(v), y2: y(v), class: "guia" }), svg("text", { x: izq - 8, y: y(v) + 4, "text-anchor": "end" }, corta(v)));
-  const cada = Math.ceil(46 / paso), nota = crear("p", "nota-grafico", "Tocá una barra para ver el detalle.");
+  const cada = Math.ceil((modo === "mes" && barras[0].corto.length > 4 ? 58 : 46) / paso), nota = crear("p", "nota-grafico", "Tocá una barra para ver el detalle.");
   nota.setAttribute("role", "status");
   barras.forEach((b, i) => {
     const x = izq + paso * i + (paso - grosor) / 2, col = svg("g", { class: "columna" });
@@ -112,13 +113,16 @@ function grafico(m, ancho) {
     };
     zona.addEventListener("pointerenter", mostrar); zona.addEventListener("click", mostrar);
     col.append(zona); g.append(col);
-    if (i % cada === 0) g.append(svg("text", { x: izq + paso * (i + 0.5), y: alto - 6, "text-anchor": "middle" }, b.corto));
+    if (i % cada === 0) {
+      const centro = izq + paso * (i + 0.5), justo = centro + b.corto.length * 3.6 > ancho;
+      g.append(svg("text", { x: justo ? ancho : centro, y: alto - 6, "text-anchor": justo ? "end" : "middle" }, b.corto));
+    }
   });
   const det = crear("details"), tabla = crear("table"), cab = crear("tr");
   det.append(crear("summary", "", "Ver en tabla"));
   for (const t of ["Fecha", ...presentes.map(([, n]) => n), "Total"]) { const th = crear("th", "", t); th.scope = "col"; cab.append(th); }
   tabla.append(cab);
-  for (const b of barras.filter((x) => x.total)) { const tr = crear("tr"); tr.append(crear("td", "", b.desde === b.hasta ? fecha(b.desde) : b.largo), ...presentes.map(([c]) => crear("td", "", plata(b.canales[c] ?? 0))), crear("td", "", plata(b.total))); tabla.append(tr); }
+  for (const b of barras.filter((x) => x.total)) { const tr = crear("tr"); tr.append(crear("td", "", modo === "día" ? fecha(b.desde) : b.largo), ...presentes.map(([c]) => crear("td", "", plata(b.canales[c] ?? 0))), crear("td", "", plata(b.total))); tabla.append(tr); }
   const rueda = crear("div", "rueda"); rueda.append(tabla); det.append(rueda);
   caja.append(g, nota, det);
   return caja;
@@ -145,7 +149,7 @@ function dibujar() {
   const m = ultimas, t = totales(m.actual), a = totales(m.anterior), caja = $("metricas"), datos = crear("div", "datos-ventas"), partes = [];
   const prom = t.pedidos ? t.total / t.pedidos : 0, promAntes = a.pedidos ? a.total / a.pedidos : 0;
   datos.append(dato("Total vendido", plata(t.total), a.total, t.total, a.total), dato("Ventas", t.pedidos.toLocaleString("es-AR"), a.pedidos, t.pedidos, a.pedidos), dato("Promedio por venta", plata(prom), promAntes, prom, a.pedidos && t.pedidos));
-  partes.push(datos, crear("p", "ayuda comparado", a.total ? `Comparado con ${m.antesDesde === m.antesHasta ? `el ${fecha(m.antesDesde)}` : `los días anteriores: ${fecha(m.antesDesde)} al ${fecha(m.antesHasta)}`}.` : "Todavía no hay ventas del período anterior para comparar."));
+  partes.push(datos, crear("p", "ayuda comparado", historico() ? `Todo lo registrado desde el ${fecha(m.desde, { day: "numeric", month: "long", year: "numeric" })}.` : a.total ? `Comparado con ${m.antesDesde === m.antesHasta ? `el ${fecha(m.antesDesde)}` : `los días anteriores: ${fecha(m.antesDesde)} al ${fecha(m.antesHasta)}`}.` : "Todavía no hay ventas del período anterior para comparar."));
   if (m.sinConfirmar) partes.push(crear("p", "tarjeta", `Hay ${plural(m.sinConfirmar, "pedido", "pedidos")} de la página sin marcar. No ${m.sinConfirmar === 1 ? "está sumado" : "están sumados"} acá.`));
   if (t.total) partes.push(comparar(m), grafico(m, Math.max(260, caja.clientWidth - 32)));
   else partes.push(crear("p", "tarjeta vacio-ventas", "No hay ventas en estas fechas. Marcá pedidos como vendidos o cargá las de PedidosYa."));
@@ -157,9 +161,9 @@ function dibujar() {
   }
   if (m.cargas.length) {
     const det = crear("details", "tarjeta"), lista = crear("ul", "filas");
-    det.append(crear("summary", "", `Cargado a mano (${m.cargas.length})`));
+    det.append(crear("summary", "", m.cargas.length < 100 ? `Cargado a mano (${m.cargas.length})` : "Cargado a mano (últimas 100)"));
     for (const c of m.cargas) {
-      const li = crear("li"), nombre = CANALES.find(([x]) => x === c.canal)[1], s = crear("span", "", `${fecha(c.dia)}: ${nombre}`);
+      const li = crear("li"), nombre = CANALES.find(([x]) => x === c.canal)[1], s = crear("span", "", `${fecha(c.dia, { day: "numeric", month: "short", year: "numeric" })}: ${nombre}`);
       s.append(crear("small", "", `${plata(c.total)} en ${plural(c.pedidos, "pedido", "pedidos")}`));
       li.append(s, boton("Borrar", async () => {
         if (!confirm("¿Borrar esta carga?")) return;
@@ -175,8 +179,8 @@ export async function abrirVentas() {
   if (!$("desde").value) rango("semana");
   const esta = ++vez;
   try {
-    const m = await pedir(`/api/metricas?desde=${$("desde").value}&hasta=${$("hasta").value}`);
-    if (esta === vez) { ultimas = m; dibujar(); }
+    const m = await pedir(historico() ? "/api/metricas?todo=1" : `/api/metricas?desde=${$("desde").value}&hasta=${$("hasta").value}`);
+    if (esta === vez) { ultimas = m; $("desde").value = m.desde; $("hasta").value = m.hasta; dibujar(); }
   } catch (e) { avisar(e.message, true); }
 }
 let anchoAntes = innerWidth;

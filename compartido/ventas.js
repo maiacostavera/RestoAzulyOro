@@ -14,7 +14,7 @@ export const esFecha = (d) => typeof d === "string" && FECHA.test(d) && !Number.
 export function periodo(desde, hasta) {
   exigir(esFecha(desde) && esFecha(hasta) && desde <= hasta, "Revisá las fechas: \"desde\" tiene que ser anterior a \"hasta\".");
   const dias = (Date.parse(hasta) - Date.parse(desde)) / UN_DIA + 1;
-  exigir(dias <= 366, "Elegí un período de hasta un año.");
+  exigir(dias <= 3660, "Elegí un período de hasta diez años.");
   return { desde, hasta, antesDesde: sumarDias(desde, -dias), antesHasta: sumarDias(desde, -1) };
 }
 

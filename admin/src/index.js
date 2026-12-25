@@ -69,6 +69,7 @@ async function atender(request, env) {
   }
   if (ruta === "GET /api/carta") return json({ ...(await base(env).leer()), nombre: quien.nombre });
   if (ruta === "GET /api/pedidos") return json(await base(env).pedidos());
+  if (ruta === "GET /api/metricas" && url.searchParams.has("todo")) return json(await base(env).historico());
   if (ruta === "GET /api/metricas") return json(await base(env).metricas(periodo(url.searchParams.get("desde"), url.searchParams.get("hasta"))));
   if (ruta === "POST /api/ventas") return resultado(await base(env).cargarVenta(validarCarga(await leerJson(request, 2000), diaDe(Date.now())), quien.nombre));
   if (ruta === "POST /api/pedidos/estado" || ruta === "POST /api/ventas/borrar") {
