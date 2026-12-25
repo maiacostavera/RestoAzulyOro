@@ -45,11 +45,20 @@ async function leerJson(request, max) {
   try { return JSON.parse(new TextDecoder().decode(datos)); } catch { return null; }
 }
 
+// Siempre se manda el archivo entero: el iPhone puede reabrir una pestaña con la pantalla vieja si la tiene guardada.
+async function archivo(request, env) {
+  const pedido = new Request(request);
+  pedido.headers.delete("If-None-Match"); pedido.headers.delete("If-Modified-Since");
+  const r = await env.ASSETS.fetch(pedido);
+  if (!r.headers.get("Content-Type")?.startsWith("text/html")) return r;
+  return new HTMLRewriter().on("html", { element(e) { e.setAttribute("data-version", env.VERSION.id); } }).transform(r);
+}
+
 async function atender(request, env) {
   const url = new URL(request.url), ruta = `${request.method} ${url.pathname}`;
   if (!["GET", "HEAD"].includes(request.method) && request.headers.get("Origin") !== url.origin) return fallo("Pedido no permitido.", 403);
 
-  if (request.method === "GET" && ABIERTO.has(url.pathname)) return env.ASSETS.fetch(request);
+  if (request.method === "GET" && ABIERTO.has(url.pathname)) return archivo(request, env);
   if (ruta.startsWith("POST /acceso/")) return resultado(await rutaDeIngreso(url.pathname, await leerJson(request, 20_000), url, env, base(env)));
 
   // De acá en adelante, solo con una sesión válida.
@@ -96,7 +105,7 @@ async function atender(request, env) {
     return f ? new Response(f.datos, { headers: { "Content-Type": f.tipo, "Cache-Control": "private, max-age=86400" } }) : fallo("No existe.", 404);
   }
   if (url.pathname.startsWith("/api/")) return fallo("No existe.", 404);
-  return env.ASSETS.fetch(request);
+  return archivo(request, env);
 }
 
 export default {
@@ -109,7 +118,9 @@ export default {
     r = new Response(r.body, r);
     for (const [k, v] of Object.entries(SEGURIDAD)) r.headers.set(k, v);
     const { pathname } = new URL(request.url);
-    if (!pathname.startsWith("/foto/")) r.headers.set("Cache-Control", pathname.startsWith("/api/") ? "no-store" : "private, no-cache");
+    if (/^\/(fonts|img)\//.test(pathname)) r.headers.set("Cache-Control", "private, max-age=86400");
+    else if (!pathname.startsWith("/foto/")) { r.headers.set("Cache-Control", "no-store"); r.headers.delete("ETag"); }
+    r.headers.set("X-Version", env.VERSION.id);
     return r;
   },
 };

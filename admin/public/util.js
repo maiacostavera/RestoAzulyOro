@@ -23,13 +23,23 @@ export function avisar(texto, mal) {
   $("aviso").hidden = false;
   reloj = setTimeout(() => { $("aviso").hidden = true; }, mal ? 9000 : 4000);
 }
+// Si esta pantalla quedó de una versión anterior, se vuelve a cargar sola. El borrador está guardado y se recupera.
+function actualizarSiEsVieja(version) {
+  if (!version || version === document.documentElement.dataset.version || document.querySelector("dialog[open]")) return false;
+  if (Date.now() - Number(sessionStorage.getItem("actualizada") ?? 0) < 60_000) return false; // nunca en bucle
+  sessionStorage.setItem("actualizada", Date.now());
+  location.replace(`/?v=${encodeURIComponent(version)}`);
+  return true;
+}
 export async function pedir(ruta, opciones = {}) {
   let r;
   try { r = await fetch(ruta, { ...opciones, redirect: "manual" }); } catch { throw new Error("No hay conexión. Tus cambios siguen acá, probá de nuevo."); }
   if (r.status === 401) throw new Error("Se venció tu ingreso. Recargá la página para entrar otra vez: tus cambios quedan guardados en este dispositivo.");
+  if (!opciones.method && actualizarSiEsVieja(r.headers.get("X-Version"))) return new Promise(() => {}); // la página ya se está yendo
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error ?? "Algo falló. Probá de nuevo en un momento.");
   return d;
 }
 export const enviar = (ruta, metodo, datos) => pedir(ruta, { method: metodo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
 
+if (location.search.startsWith("?v=")) history.replaceState(null, "", "/");

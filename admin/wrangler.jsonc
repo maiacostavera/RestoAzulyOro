@@ -7,6 +7,7 @@
   "preview_urls": false,
   // Todo pasa primero por el control de acceso, también las páginas.
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "version_metadata": { "binding": "VERSION" }, // para que el panel sepa si quedó viejo
   "durable_objects": { "bindings": [{ "name": "BASE", "class_name": "Base" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Base"] }]
   // CODIGO_INICIAL se carga en Cloudflare como secreto, nunca acá.
