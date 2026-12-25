@@ -27,9 +27,9 @@ export function abiertoHasta(horarios, { dia, min }) {
 
 export const total = (lineas) => lineas.reduce((s, l) => s + l.precio * l.cantidad, 0);
 
-export function mensaje(lineas, nota) {
+export function mensaje(lineas, nota, codigo) {
   const filas = lineas.map((l) => `• ${l.cantidad} x ${l.nombre} (${l.categoria}): ${pesos(l.precio * l.cantidad)}`);
-  return ["Hola Azul & Oro, quiero hacer este pedido:", "", ...filas, "", `Total: ${pesos(total(lineas))}`,
+  return [`Hola Azul & Oro, quiero hacer este pedido${codigo ? ` (${codigo})` : ""}:`, "", ...filas, "", `Total: ${pesos(total(lineas))}`,
     ...(nota.trim() ? ["", nota.trim()] : [])].join("\n");
 }
 

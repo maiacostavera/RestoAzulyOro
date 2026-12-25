@@ -1,5 +1,6 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { CartaInvalida, ID_FOTO, limpiarNombre, tipoDeImagen, validarCarta } from "../../compartido/carta.js";
+import { diaDe, periodo, validarCarga, validarPedido } from "../../compartido/ventas.js";
 import { azar, huella, rutaDeIngreso, salir, sesion } from "./ingreso.js";
 export { Base } from "./base.js";
 
@@ -67,6 +68,15 @@ async function atender(request, env) {
     return typeof id === "string" ? resultado(await base(env).quitarAcceso(id, quien.id)) : fallo("Pedido no válido.", 400);
   }
   if (ruta === "GET /api/carta") return json({ ...(await base(env).leer()), nombre: quien.nombre });
+  if (ruta === "GET /api/pedidos") return json(await base(env).pedidos());
+  if (ruta === "GET /api/metricas") return json(await base(env).metricas(periodo(url.searchParams.get("desde"), url.searchParams.get("hasta"))));
+  if (ruta === "POST /api/ventas") return resultado(await base(env).cargarVenta(validarCarga(await leerJson(request, 2000), diaDe(Date.now())), quien.nombre));
+  if (ruta === "POST /api/pedidos/estado" || ruta === "POST /api/ventas/borrar") {
+    const d = await leerJson(request, 2000);
+    if (!Number.isInteger(d?.id)) return fallo("Pedido no válido.", 400);
+    if (ruta === "POST /api/ventas/borrar") return resultado(await base(env).borrarCarga(d.id));
+    return ["pendiente", "confirmado", "cancelado"].includes(d.estado) ? resultado(await base(env).marcarPedido(d.id, d.estado, quien.nombre)) : fallo("Pedido no válido.", 400);
+  }
   if (ruta === "GET /api/historial") return json(await base(env).historial());
   if (ruta === "POST /api/fotos") {
     const datos = await cuerpo(request, FOTO_MAX);
@@ -103,8 +113,16 @@ export default {
   },
 };
 
-// Lo único que puede usar el sitio público: leer. No tiene forma de modificar nada.
+// Lo único que puede usar el sitio público: leer la carta y avisar que se armó un pedido.
+// No puede ver ventas ni modificar nada de lo que ya está.
 export class Publico extends WorkerEntrypoint {
   async carta() { return (await base(this.env).leer()).carta; }
+  async pedido(datos, visitante) {
+    const b = base(this.env);
+    try { return await b.recibirPedido(validarPedido(datos, (await b.leer()).carta), String(visitante).slice(0, 60)); } catch (e) {
+      if (e instanceof CartaInvalida) return { error: e.message, estado: 400 };
+      throw e;
+    }
+  }
   async foto(id) { return ID_FOTO.test(id) ? base(this.env).foto(id) : null; }
 }

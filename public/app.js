@@ -66,10 +66,21 @@ function cambiar(item, categoria, delta) {
   else pedido.delete(item);
   pintar();
 }
-function actualizarEnlace() { $("enviar").href = linkWhatsApp(LOCAL.whatsapp, mensaje([...pedido.values()], $("nota").value)); }
+// Código corto para que el local reconozca el pedido en el chat.
+const LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const nuevaFicha = () => ({ clave: crypto.randomUUID(), codigo: [...crypto.getRandomValues(new Uint8Array(4))].map((n) => LETRAS[n % 32]).join(""), enviada: 0 });
+let ficha = nuevaFicha();
+// Avisa al panel qué se pidió (sin nombre ni aclaraciones). Si falla, el pedido por WhatsApp sigue igual.
+function registrarPedido() {
+  ficha.enviada ||= Date.now();
+  const items = [...pedido.values()].map(({ categoria, nombre, cantidad }) => ({ categoria, nombre, cantidad }));
+  fetch("/api/pedido", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave: ficha.clave, codigo: ficha.codigo, items }) }).catch(() => {});
+}
+function actualizarEnlace() { $("enviar").href = linkWhatsApp(LOCAL.whatsapp, mensaje([...pedido.values()], $("nota").value, ficha.codigo)); }
 function pintar() {
   const lineas = [...pedido.values()];
   const unidades = lineas.reduce((s, l) => s + l.cantidad, 0);
+  if (ficha.enviada && (!unidades || Date.now() - ficha.enviada > 30 * 60_000)) ficha = nuevaFicha();
   controles.forEach((dibujar) => dibujar());
   $("ver-pedido").hidden = !unidades;
   $("ver-pedido").textContent = `Ver pedido (${unidades}) · ${pesos(total(lineas))}`;
@@ -185,6 +196,7 @@ $("ficha").addEventListener("click", (e) => { if (e.target === $("ficha")) $("fi
 $("ver-pedido").addEventListener("click", () => $("pedido").showModal());
 $("cerrar").addEventListener("click", () => $("pedido").close());
 $("nota").addEventListener("input", actualizarEnlace);
+$("enviar").addEventListener("click", registrarPedido);
 
 // La carta sale de la base de datos. Si no responde, se usa la copia de datos.js y se avisa.
 let carta = { horarios: LOCAL.horarios, cerradoEl: "", menu: MENU };

@@ -25,6 +25,20 @@
     <ul id="productos"></ul>
     <button type="button" id="agregar" class="agregar">Agregar producto</button>
   </section>
+  <section id="v-pedidos" aria-labelledby="t-pedidos" hidden>
+    <h2 id="t-pedidos">Pedidos de la página</h2>
+    <p class="ayuda">Buscá el código en el chat de WhatsApp y marcá los que se vendieron. Solo esos cuentan en Ventas.</p>
+    <ul id="pendientes" class="pedidos"></ul>
+    <div id="caja-resueltos" hidden><h3>Ya marcados</h3><ul id="resueltos" class="pedidos"></ul></div>
+  </section>
+  <section id="v-ventas" aria-labelledby="t-ventas" hidden>
+    <div class="titulo"><h2 id="t-ventas">Ventas</h2><button type="button" id="cargar" class="oro">Cargar ventas</button></div>
+    <div class="chips-fijas" role="group" aria-label="Período">
+      <button type="button" data-rango="hoy">Hoy</button><button type="button" data-rango="semana" aria-current="true">Esta semana</button><button type="button" data-rango="mes">Este mes</button><button type="button" data-rango="treinta">30 días</button>
+    </div>
+    <div class="fechas"><label>Desde<input type="date" id="desde"></label><label>Hasta<input type="date" id="hasta"></label></div>
+    <div id="metricas"></div>
+  </section>
   <section id="v-horarios" aria-labelledby="t-horarios" hidden>
     <h2 id="t-horarios">Horarios</h2>
     <label class="tarjeta llave"><span><strong>Hoy cerrado</strong><br>Mañana vuelve solo al horario normal.</span><input type="checkbox" role="switch" id="cerrado"></label>
@@ -43,6 +57,8 @@
   <div id="barra" class="barra" hidden><button type="button" id="descartar">Descartar</button><button type="button" id="publicar" class="oro">Publicar cambios</button></div>
   <nav id="pestanas" aria-label="Secciones">
     <button type="button" data-vista="carta" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5zM3.5 14.5h17M5 18h14a0 0 0 0 1 0 0c0 1.5-1 2-2 2H7c-1 0-2-.5-2-2z"/></svg>Carta</button>
+    <button type="button" data-vista="pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2zM9 8.5h6M9 12.5h6"/></svg>Pedidos<span id="globo" class="globo" hidden></span></button>
+    <button type="button" data-vista="ventas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>Ventas</button>
     <button type="button" data-vista="horarios"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Horarios</button>
     <button type="button" data-vista="mas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Más</button>
   </nav>
@@ -69,6 +85,18 @@
     <div id="c-mover" class="fila final"><button type="button" id="c-antes">Mover antes</button><button type="button" id="c-despues">Mover después</button></div>
     <div class="fila final"><button type="button" id="c-cancelar">Cancelar</button><button type="submit" class="oro">Listo</button></div>
     <button type="button" id="c-borrar" class="peligro">Borrar categoría</button>
+  </form>
+</dialog>
+<dialog id="cargador" aria-labelledby="t-cargador">
+  <form id="f-venta" method="dialog">
+    <h2 id="t-cargador">Cargar ventas</h2>
+    <p class="ayuda">Poné el total del día. En PedidosYa lo ves en su portal para locales.</p>
+    <label for="n-canal">Dónde se vendió</label><select id="n-canal"><option value="pedidosya">PedidosYa</option><option value="mostrador">En el local</option><option value="whatsapp">WhatsApp, sin pasar por la página</option></select>
+    <label for="n-dia">Día</label><input type="date" id="n-dia" required>
+    <label for="n-pedidos">Cantidad de pedidos</label><input id="n-pedidos" inputmode="numeric" required autocomplete="off">
+    <label for="n-total">Total vendido en pesos</label><input id="n-total" inputmode="numeric" required autocomplete="off" placeholder="Ej: 85.000">
+    <p id="n-error" class="error" role="alert" hidden></p>
+    <div class="fila final"><button type="button" id="n-cancelar">Cancelar</button><button type="submit" class="oro">Guardar</button></div>
   </form>
 </dialog>
 <dialog id="historial" aria-labelledby="t-historial">

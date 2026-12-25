@@ -1,41 +1,10 @@
-const $ = (id) => document.getElementById(id);
+import { $, avisar, boton, crear, enviar, hoy, pedir, pesos } from "./util.js";
+import { abrirPedidos, abrirVentas, contarPedidos } from "./ventas.js";
+
 const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const SEMANA = [1, 2, 3, 4, 5, 6, 0];
-const pesos = (n) => (n ? "$" + n.toLocaleString("es-AR") : "Consultar");
-const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-function crear(tag, clase, texto) {
-  const el = document.createElement(tag);
-  if (clase) el.className = clase;
-  if (texto !== undefined) el.textContent = texto;
-  return el;
-}
-function boton(texto, accion, clase, etiqueta) {
-  const b = crear("button", clase, texto);
-  b.type = "button";
-  if (etiqueta) b.setAttribute("aria-label", etiqueta);
-  b.addEventListener("click", accion);
-  return b;
-}
-
-let version, carta, original, reloj;
+let version, carta, original;
 const cambiado = () => JSON.stringify(carta) !== original;
-
-function avisar(texto, mal) {
-  clearTimeout(reloj);
-  $("aviso").textContent = texto;
-  $("aviso").classList.toggle("mal", Boolean(mal));
-  $("aviso").hidden = false;
-  reloj = setTimeout(() => { $("aviso").hidden = true; }, mal ? 9000 : 4000);
-}
-async function pedir(ruta, opciones = {}) {
-  let r;
-  try { r = await fetch(ruta, { ...opciones, redirect: "manual" }); } catch { throw new Error("No hay conexión. Tus cambios siguen acá, probá de nuevo."); }
-  if (r.status === 401) throw new Error("Se venció tu ingreso. Recargá la página para entrar otra vez: tus cambios quedan guardados en este dispositivo.");
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error ?? "Algo falló. Probá de nuevo en un momento.");
-  return d;
-}
-const enviar = (ruta, metodo, datos) => pedir(ruta, { method: metodo, headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) });
 
 // El borrador sobrevive a una recarga o a que venza el ingreso.
 function revisar() {
@@ -134,6 +103,8 @@ document.querySelectorAll("#pestanas button").forEach((b) => b.addEventListener(
     $(`v-${x.dataset.vista}`).hidden = x !== b;
   });
   scrollTo(0, 0);
+  if (b.dataset.vista === "pedidos") abrirPedidos();
+  if (b.dataset.vista === "ventas") abrirVentas();
 }));
 $("ordenar").addEventListener("click", () => { ordenando = !ordenando; dibujar(); });
 $("agregar").addEventListener("click", () => editar(carta.menu[elegida], null));
@@ -331,4 +302,5 @@ try {
   recibir(d);
   if (b?.version === version) { carta = b.carta; dibujar(); avisar("Recuperamos los cambios que no habías publicado."); }
   $("cargando").hidden = true; $("panel").hidden = false;
+  contarPedidos();
 } catch (e) { $("cargando").textContent = e.message; }

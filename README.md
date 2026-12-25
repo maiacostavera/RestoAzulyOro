@@ -6,7 +6,7 @@ Menú con pedidos por WhatsApp y panel privado para administrarlo. Dos proyectos
 |---|---|---|
 | Código | `public/`, `src/` | `admin/`, `compartido/` |
 | Deploy | `npx wrangler deploy` | `npx wrangler deploy -c admin/wrangler.jsonc` |
-| Permisos | Solo lectura de la carta | Edita la carta; exige ingresar con llave de acceso |
+| Permisos | Lee la carta y avisa pedidos | Edita la carta; exige ingresar con llave de acceso |
 
 - La base de datos (SQL, en un Durable Object) vive en el panel. El sitio público la lee por un canal interno.
 - Se entra con el PIN o la huella del celular (passkey). Cada dispositivo se registra con un código de un solo uso.

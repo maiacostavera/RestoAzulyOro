@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { fotosDe } from "../../compartido/carta.js";
+import { diaDe } from "../../compartido/ventas.js";
 import { LOCAL, MENU } from "../../public/datos.js";
 import { validarCarta } from "../../compartido/carta.js";
 
@@ -22,6 +23,8 @@ export class Base extends DurableObject {
       this.sql.exec("CREATE TABLE IF NOT EXISTS codigos_usados (huella TEXT PRIMARY KEY)");
       this.sql.exec("CREATE TABLE IF NOT EXISTS retos (reto TEXT PRIMARY KEY, tipo TEXT NOT NULL, codigo TEXT, vence INTEGER NOT NULL)");
       this.sql.exec("CREATE TABLE IF NOT EXISTS fallos (cuando INTEGER NOT NULL)");
+      this.sql.exec("CREATE TABLE IF NOT EXISTS ventas (id INTEGER PRIMARY KEY AUTOINCREMENT, clave TEXT UNIQUE, codigo TEXT, creada INTEGER NOT NULL, dia TEXT NOT NULL, canal TEXT NOT NULL, estado TEXT NOT NULL, pedidos INTEGER NOT NULL, total INTEGER NOT NULL, items TEXT, autor TEXT)");
+      this.sql.exec("CREATE INDEX IF NOT EXISTS ventas_dia ON ventas (dia, estado)");
       if (!this.ultima()) this.insertar(validarCarta({ horarios: LOCAL.horarios, menu: MENU }), "carga inicial");
     });
   }
@@ -120,6 +123,54 @@ export class Base extends DurableObject {
     this.sql.exec("DELETE FROM sesiones WHERE llave = ?", id);
     this.sql.exec("DELETE FROM llaves WHERE id = ?", id);
     return { ok: true };
+  }
+
+  // ---- Ventas. Los pedidos de la página entran como "pendiente" y cuentan recién al confirmarlos. ----
+  recientes = new Map(); // freno por visitante, solo en memoria
+
+  recibirPedido(p, visitante) {
+    const ahora = Date.now(), ventana = 10 * 60_000;
+    for (const [k, v] of this.recientes) if (v.at(-1) < ahora - ventana) this.recientes.delete(k);
+    const suyos = (this.recientes.get(visitante) ?? []).filter((t) => t > ahora - ventana);
+    if (suyos.length >= 10) return mal("Demasiados pedidos seguidos.", 429);
+    this.recientes.set(visitante, [...suyos, ahora]);
+    if (this.uno("SELECT COUNT(*) AS n FROM ventas WHERE estado = 'pendiente' AND creada > ?", ahora - DIA).n >= 500) return mal("Demasiados pedidos.", 429);
+    this.sql.exec("DELETE FROM ventas WHERE estado = 'pendiente' AND creada < ?", ahora - 60 * DIA);
+    // La misma clave actualiza el pedido mientras nadie lo haya confirmado.
+    this.sql.exec(`INSERT INTO ventas (clave, codigo, creada, dia, canal, estado, pedidos, total, items) VALUES (?, ?, ?, ?, 'whatsapp', 'pendiente', 1, ?, ?)
+      ON CONFLICT (clave) DO UPDATE SET total = excluded.total, items = excluded.items WHERE estado = 'pendiente'`, p.clave, p.codigo, ahora, diaDe(ahora), p.total, JSON.stringify(p.items));
+    return { ok: true };
+  }
+  pedidos() {
+    const leer = (filtro) => this.sql.exec(`SELECT id, codigo, creada, estado, total, items FROM ventas WHERE clave IS NOT NULL AND ${filtro} LIMIT 200`).toArray().map((v) => ({ ...v, items: JSON.parse(v.items) }));
+    return { pendientes: leer("estado = 'pendiente' ORDER BY creada DESC"), resueltos: leer("estado <> 'pendiente' ORDER BY creada DESC").slice(0, 20) };
+  }
+  marcarPedido(id, estado, autor) {
+    return this.uno("UPDATE ventas SET estado = ?, autor = ? WHERE id = ? AND clave IS NOT NULL RETURNING id", estado, autor, id) ? { ok: true } : mal("Ese pedido ya no está.", 404);
+  }
+  cargarVenta(v, autor) {
+    this.sql.exec("INSERT INTO ventas (creada, dia, canal, estado, pedidos, total, autor) VALUES (?, ?, ?, 'confirmado', ?, ?, ?)", Date.now(), v.dia, v.canal, v.pedidos, v.total, autor);
+    return { ok: true };
+  }
+  borrarCarga(id) {
+    return this.uno("DELETE FROM ventas WHERE id = ? AND clave IS NULL RETURNING id", id) ? { ok: true } : mal("Esa carga ya no está.", 404);
+  }
+  metricas(p) {
+    const porDia = (a, b) => this.sql.exec("SELECT dia, canal, SUM(pedidos) AS pedidos, SUM(total) AS total FROM ventas WHERE estado = 'confirmado' AND dia BETWEEN ? AND ? GROUP BY dia, canal ORDER BY dia", a, b).toArray();
+    const productos = new Map();
+    for (const { items } of this.sql.exec("SELECT items FROM ventas WHERE estado = 'confirmado' AND items IS NOT NULL AND dia BETWEEN ? AND ?", p.desde, p.hasta)) {
+      for (const i of JSON.parse(items)) {
+        const x = productos.get(i.nombre) ?? { nombre: i.nombre, cantidad: 0, total: 0 };
+        x.cantidad += i.cantidad; x.total += i.cantidad * i.precio;
+        productos.set(i.nombre, x);
+      }
+    }
+    return {
+      ...p, actual: porDia(p.desde, p.hasta), anterior: porDia(p.antesDesde, p.antesHasta),
+      productos: [...productos.values()].sort((a, b) => b.cantidad - a.cantidad).slice(0, 5),
+      cargas: this.sql.exec("SELECT id, dia, canal, pedidos, total FROM ventas WHERE clave IS NULL AND dia BETWEEN ? AND ? ORDER BY dia DESC, id DESC LIMIT 100", p.desde, p.hasta).toArray(),
+      sinConfirmar: this.uno("SELECT COUNT(*) AS n FROM ventas WHERE estado = 'pendiente' AND dia BETWEEN ? AND ?", p.desde, p.hasta).n,
+    };
   }
 
   // Conserva las últimas versiones y borra fotos que ninguna de ellas usa (con un día de gracia).
