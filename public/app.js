@@ -12,13 +12,12 @@ function crear(tag, clase, texto) {
 
 document.querySelectorAll("[data-instagram]").forEach((a) => { a.href = LOCAL.instagram; });
 document.querySelectorAll("[data-contacto]").forEach((a) => {
-  if (LOCAL.whatsapp) a.href = linkWhatsApp(LOCAL.whatsapp, "Hola Azul y Oro, quiero hacer un pedido.");
+  if (LOCAL.whatsapp) a.href = linkWhatsApp(LOCAL.whatsapp, "Hola Azul & Oro, quiero hacer un pedido.");
   else { a.href = LOCAL.instagram; a.textContent = "Escribinos por Instagram"; }
 });
-if (LOCAL.logo) { $("logo").src = LOCAL.logo; $("logo").hidden = false; }
 
 if (LOCAL.direccion) {
-  const q = encodeURIComponent(`Azul y Oro Restobar, ${LOCAL.direccion}`);
+  const q = encodeURIComponent(LOCAL.direccion);
   $("direccion").textContent = LOCAL.direccion;
   $("llegar").href = `https://www.google.com/maps/dir/?api=1&destination=${q}`;
   $("llegar").hidden = false;
@@ -37,11 +36,18 @@ if (Object.keys(LOCAL.horarios).length) {
   $("estado").textContent = hasta ? `Abierto ahora, hasta las ${hasta}` : "Cerrado en este momento";
   $("estado").classList.toggle("abierto", Boolean(hasta));
   $("estado").hidden = false;
-  for (const d of [1, 2, 3, 4, 5, 6, 0]) {
-    const fila = crear("tr", d === ahora.dia ? "hoy" : "");
-    const dia = crear("th", "", nombreDia(d)); dia.scope = "row";
-    fila.append(dia, crear("td", "", (LOCAL.horarios[d] ?? []).map(([a, c]) => `${a} a ${c}`).join(" y ") || "Cerrado"));
-    $("horarios").tBodies[0].append(fila);
+  const fila = (titulo, texto, clase) => {
+    const tr = crear("tr", clase), th = crear("th", "", titulo);
+    th.scope = "row";
+    tr.append(th, crear("td", "", texto));
+    $("horarios").tBodies[0].append(tr);
+  };
+  const semana = [1, 2, 3, 4, 5, 6, 0].map((d) => [d, LOCAL.horarios[d] ?? []]);
+  if (semana.every(([, t]) => JSON.stringify(t) === JSON.stringify(semana[0][1]))) {
+    // Mismo horario siempre: alcanza con mostrar los turnos.
+    for (const [a, c] of semana[0][1]) fila(a < "17:00" ? "Mediodía" : "Noche", `${a} a ${c}`, "");
+  } else {
+    for (const [d, t] of semana) fila(nombreDia(d), t.map(([a, c]) => `${a} a ${c}`).join(" y ") || "Cerrado", d === ahora.dia ? "hoy" : "");
   }
   $("horarios").hidden = false;
   $("sin-horarios").hidden = true;

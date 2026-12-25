@@ -18,3 +18,8 @@ test("el pedido se arma y se codifica bien", () => {
   assert.match(m, /2 x A & B \(Platos\): \$3\.000/);
   assert.equal(new URL(linkWhatsApp("123", m)).searchParams.get("text"), m);
 });
+test("turno noche que cierra a las 00:00", () => {
+  const n = { 5: [["19:00", "00:00"]] };
+  assert.equal(abiertoHasta(n, { dia: 5, min: 1439 }), "00:00");
+  assert.equal(abiertoHasta(n, { dia: 6, min: 0 }), null);
+});

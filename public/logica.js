@@ -26,7 +26,7 @@ export const total = (lineas) => lineas.reduce((s, l) => s + l.precio * l.cantid
 
 export function mensaje(lineas, nota) {
   const filas = lineas.map((l) => `• ${l.cantidad} x ${l.nombre} (${l.categoria}): ${pesos(l.precio * l.cantidad)}`);
-  return ["Hola Azul y Oro, quiero hacer este pedido:", "", ...filas, "", `Total: ${pesos(total(lineas))}`,
+  return ["Hola Azul & Oro, quiero hacer este pedido:", "", ...filas, "", `Total: ${pesos(total(lineas))}`,
     ...(nota.trim() ? ["", nota.trim()] : [])].join("\n");
 }
 
