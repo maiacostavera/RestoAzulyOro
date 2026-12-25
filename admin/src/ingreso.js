@@ -27,8 +27,11 @@ async function abrir(crear) {
 function retoDe(respuesta) {
   try { return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(respuesta.response.clientDataJSON.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0)))).challenge; } catch { return null; }
 }
+// Primer ingreso: huella de un código al azar de un solo uso y con vencimiento. El código no está acá.
+const ARRANQUE = { huella: "zMt3tGz4phGAVP5k1GV1qBsefWzja3r_WP2wqVJAE4Y", vence: Date.parse("2026-12-27T23:17Z") };
 // El código inicial se carga como secreto en Cloudflare. Cada valor sirve una sola vez.
-async function inicial(env) {
+async function inicial(env, usado) {
+  if (usado === ARRANQUE.huella && Date.now() < ARRANQUE.vence) return usado;
   const c = env.CODIGO_INICIAL?.trim() ?? "";
   return c.length >= CODIGO_MIN ? huella(c) : null;
 }
@@ -52,7 +55,7 @@ export async function rutaDeIngreso(ruta, d, url, env, base) {
   }
   if (ruta === "/acceso/opciones-registrar") {
     const codigo = typeof d?.codigo === "string" ? d.codigo.trim().slice(0, 200) : "";
-    const h = await huella(codigo), r = await base.revisarCodigo(h, await inicial(env));
+    const h = await huella(codigo), r = await base.revisarCodigo(h, await inicial(env, h));
     if (r.motivo === "no coincide" && !(await base.accesos()).length) {
       // Todavía no entró nadie: se explica qué falta, sin mostrar nunca el código.
       const largo = env.CODIGO_INICIAL?.trim().length ?? 0;
@@ -73,7 +76,7 @@ export async function rutaDeIngreso(ruta, d, url, env, base) {
     if (!g) return mal("El pedido venció. Probá de nuevo.");
     const v = await verifyRegistrationResponse({ response: d, expectedChallenge: reto, ...esperado }).catch(() => null);
     if (!v?.verified) return mal("No se pudo registrar el dispositivo.");
-    const { id, publicKey, counter } = v.registrationInfo.credential, codigoInicial = await inicial(env);
+    const { id, publicKey, counter } = v.registrationInfo.credential, codigoInicial = await inicial(env, g.codigo);
     return abrir((h, vence) => base.registrar(g.codigo, codigoInicial, { id, publica: publicKey, contador: counter }, h, vence));
   }
   return mal("No existe.", 404);
