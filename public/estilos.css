@@ -66,6 +66,8 @@ h1{font-size:clamp(3.2rem,9.5vw,8.6rem);font-weight:900;font-stretch:125%;line-h
 .precio{font-weight:800;font-variant-numeric:tabular-nums}
 .sumar,.paso,.cerrar{font:inherit;font-weight:750;color:var(--noche);cursor:pointer;border:0;border-radius:.6rem;min-height:2.75rem;min-width:2.75rem}
 .sumar{grid-column:1/-1;justify-self:start;background:var(--claro);padding:.4rem 1rem}.sumar:hover{background:var(--oro)}
+.con-foto{grid-template-columns:5.5rem 1fr auto}.con-foto .foto{grid-row:1/4;align-self:start;width:5.5rem;height:5.5rem;object-fit:cover;border-radius:.6rem}.con-foto .detalle,.con-foto .sumar,.con-foto .agotado{grid-column:2/-1}
+.agotado{grid-column:1/-1;font-weight:700;color:var(--gris)}
 .aviso{margin-top:1.2rem;font-size:1.15rem;max-width:38rem}
 
 .ver-pedido{position:fixed;z-index:3;left:50%;bottom:max(1rem,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(27rem,calc(100% - 2rem));min-height:3.5rem;border:0;border-radius:.9rem;background:var(--noche);color:#fff;font:750 1.05rem Archivo,sans-serif;box-shadow:0 10px 30px #01123166;cursor:pointer}

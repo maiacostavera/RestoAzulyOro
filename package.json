@@ -3,8 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npx wrangler dev",
+    "dev": "wrangler dev",
     "test": "node --test",
-    "deploy": "npx wrangler deploy"
+    "deploy": "wrangler deploy",
+    "deploy:admin": "wrangler deploy -c admin/wrangler.jsonc"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

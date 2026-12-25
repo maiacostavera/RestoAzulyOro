@@ -10,6 +10,9 @@ export function ahoraEn(zona, fecha = new Date()) {
   return { dia: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday), min: Number(p.hour) * 60 + Number(p.minute) };
 }
 
+export const fechaEn = (zona, fecha = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: zona, year: "numeric", month: "2-digit", day: "2-digit" }).format(fecha);
+
 // Devuelve la hora de cierre si está abierto, o null. Contempla turnos que pasan la medianoche.
 export function abiertoHasta(horarios, { dia, min }) {
   for (const [a, c] of horarios[dia] ?? []) {

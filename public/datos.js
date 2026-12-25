@@ -1,5 +1,6 @@
-// ÚNICO ARCHIVO A EDITAR para cambiar horarios, platos y precios.
-// (La dirección y el horario resumidos de la portada están en index.html.)
+// WhatsApp, dirección e Instagram se cambian acá.
+// Los horarios y el menú se cambian desde el panel: estos son la carga inicial
+// y la copia de respaldo por si la base de datos no responde.
 
 // Cada turno es [abre, cierra]; puede cruzar la medianoche. Día cerrado: [].
 const TODOS = [["10:00", "15:00"], ["19:00", "00:00"]];

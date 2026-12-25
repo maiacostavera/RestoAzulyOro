@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel | Azul &amp; Oro</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#011231">
+<link rel="icon" href="/img/icono.png" type="image/png">
+<link rel="apple-touch-icon" href="/img/icono.png">
+<link rel="stylesheet" href="/panel.css">
+<script type="module" src="/panel.js"></script>
+</head>
+<body>
+<header>
+  <img src="/img/icono.png" alt="" width="48" height="48">
+  <div><h1>Azul &amp; Oro</h1><p id="correo"></p></div>
+  <a href="/cdn-cgi/access/logout">Salir</a>
+</header>
+<main id="panel" hidden>
+  <section>
+    <label class="llave"><input type="checkbox" id="cerrado"> <span><strong>Hoy cerrado</strong><br>Mañana vuelve solo al horario normal.</span></label>
+  </section>
+  <section aria-labelledby="t-carta">
+    <div class="titulo"><h2 id="t-carta">Carta</h2><button type="button" id="nueva-categoria">Nueva categoría</button></div>
+    <div id="carta"></div>
+  </section>
+  <section aria-labelledby="t-horarios">
+    <div class="titulo"><h2 id="t-horarios">Horarios</h2><button type="button" id="copiar">Copiar lunes a todos</button></div>
+    <p class="ayuda">Dejá vacío el turno que no abran.</p>
+    <div id="horarios"></div>
+  </section>
+  <section><button type="button" id="ver-historial">Ver cambios anteriores</button></section>
+</main>
+<p id="cargando" class="cargando">Cargando la carta…</p>
+<div id="barra" class="barra" hidden><button type="button" id="descartar">Descartar</button><button type="button" id="publicar" class="oro">Publicar cambios</button></div>
+<p id="aviso" class="aviso" role="status" hidden></p>
+
+<dialog id="editor" aria-labelledby="t-editor">
+  <form id="formulario" method="dialog">
+    <h2 id="t-editor">Producto</h2>
+    <div class="foto"><img id="e-foto" alt="Foto del producto" hidden><p id="e-sin-foto">Sin foto</p>
+      <div><label class="boton" for="e-archivo">Elegir foto</label><input type="file" id="e-archivo" accept="image/*"><button type="button" id="e-quitar">Quitar foto</button></div></div>
+    <label for="e-nombre">Nombre</label><input id="e-nombre" maxlength="80" required autocomplete="off">
+    <label for="e-detalle">Descripción</label><textarea id="e-detalle" rows="2" maxlength="240"></textarea>
+    <label for="e-precio">Precio en pesos</label><input id="e-precio" inputmode="numeric" autocomplete="off" placeholder="Vacío: dice Consultar">
+    <label for="e-categoria">Categoría</label><select id="e-categoria"></select>
+    <label class="llave"><input type="checkbox" id="e-agotado"> <span>Sin stock por ahora</span></label>
+    <p id="e-error" class="error" role="alert" hidden></p>
+    <div class="fila"><button type="button" id="e-cancelar">Cancelar</button><button type="submit" class="oro" id="e-listo">Listo</button></div>
+    <button type="button" id="e-borrar" class="peligro">Borrar producto</button>
+  </form>
+</dialog>
+<dialog id="historial" aria-labelledby="t-historial">
+  <h2 id="t-historial">Cambios anteriores</h2>
+  <p class="ayuda">Al volver a una versión, se publica en el momento.</p>
+  <ul id="versiones"></ul>
+  <button type="button" id="h-cerrar">Cerrar</button>
+</dialog>
+</body>
+</html>

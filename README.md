@@ -1,9 +1,14 @@
-# Azul y Oro Restobar
+# Azul & Oro Restobar
 
-Menú estático con pedidos por WhatsApp. Sin base de datos, dependencias de producción ni claves.
+Menú con pedidos por WhatsApp y panel privado para administrarlo. Dos proyectos de Cloudflare en este repositorio:
 
-- **Datos, horarios y precios:** `public/datos.js` (el resumen de la portada está en `public/index.html`)
-- **Probar en local:** `npm run dev`
-- **Tests:** `npm test`
-- **Publicar:** `npm run deploy` (pide iniciar sesión en Cloudflare), o conectar este repositorio en Cloudflare Workers con el comando de deploy `npx wrangler deploy`
-- **Cabeceras de seguridad:** `public/_headers`
+| | Sitio público (`restoazulyoro`) | Panel (`restoazulyoro-admin`) |
+|---|---|---|
+| Código | `public/`, `src/` | `admin/`, `compartido/` |
+| Deploy | `npx wrangler deploy` | `npx wrangler deploy -c admin/wrangler.jsonc` |
+| Permisos | Solo lectura de la carta | Edita la carta; exige Cloudflare Access |
+
+- La base de datos (SQL, en un Durable Object) vive en el panel. El sitio público la lee por un canal interno.
+- Quién entra se define en Cloudflare Access, no en el código. Sin `ACCESS_EQUIPO` y `ACCESS_AUD` no entra nadie.
+- WhatsApp, dirección e Instagram: `public/datos.js`. Ahí está también la copia de respaldo del menú.
+- Tests: `npm test`

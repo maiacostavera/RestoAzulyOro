@@ -1,5 +1,5 @@
 import { LOCAL, MENU } from "./datos.js";
-import { nombreDia, pesos, ahoraEn, abiertoHasta, total, mensaje, linkWhatsApp } from "./logica.js";
+import { nombreDia, pesos, ahoraEn, fechaEn, abiertoHasta, total, mensaje, linkWhatsApp } from "./logica.js";
 
 const $ = (id) => document.getElementById(id);
 // Todo se escribe como texto (nunca como HTML).
@@ -30,10 +30,11 @@ if (LOCAL.direccion) {
   $("mapa").hidden = false;
 } else $("direccion").textContent = "Pedinos la dirección por mensaje.";
 
-if (Object.keys(LOCAL.horarios).length) {
+function pintarHorarios(horarios, cerradoEl) {
   const ahora = ahoraEn(LOCAL.zonaHoraria);
-  const hasta = abiertoHasta(LOCAL.horarios, ahora);
-  $("estado").textContent = hasta ? `Abierto ahora, hasta las ${hasta}` : "Cerrado en este momento";
+  const cerrado = cerradoEl === fechaEn(LOCAL.zonaHoraria);
+  const hasta = cerrado ? null : abiertoHasta(horarios, ahora);
+  $("estado").textContent = hasta ? `Abierto ahora, hasta las ${hasta}` : cerrado ? "Hoy está cerrado" : "Cerrado en este momento";
   $("estado").classList.toggle("abierto", Boolean(hasta));
   $("estado").hidden = false;
   const fila = (titulo, texto, clase) => {
@@ -42,7 +43,8 @@ if (Object.keys(LOCAL.horarios).length) {
     tr.append(th, crear("td", "", texto));
     $("horarios").tBodies[0].append(tr);
   };
-  const semana = [1, 2, 3, 4, 5, 6, 0].map((d) => [d, LOCAL.horarios[d] ?? []]);
+  $("resumen").textContent = cerrado ? "Hoy cerrado" : `Hoy: ${(horarios[ahora.dia] ?? []).map(([a, c]) => `${a} a ${c}`).join(" y ") || "cerrado"}`;
+  const semana = [1, 2, 3, 4, 5, 6, 0].map((d) => [d, horarios[d] ?? []]);
   if (semana.every(([, t]) => JSON.stringify(t) === JSON.stringify(semana[0][1]))) {
     // Mismo horario siempre: alcanza con mostrar los turnos.
     for (const [a, c] of semana[0][1]) fila(a < "17:00" ? "Mediodía" : "Noche", `${a} a ${c}`, "");
@@ -88,14 +90,22 @@ function pintar() {
   if (!unidades && $("pedido").open) $("pedido").close();
 }
 
-MENU.forEach(({ categoria, items }, i) => {
+function pintarMenu(menu) { menu.forEach(({ categoria, items }, i) => {
+  if (!items.length) return;
   const grupo = crear("section", "grupo"), lista = crear("ul", "lista");
   grupo.id = `cat-${i}`;
   for (const item of items) {
     const li = crear("li", "plato");
+    if (item.foto) {
+      const img = crear("img", "foto");
+      img.src = `/foto/${item.foto}`; img.alt = ""; img.loading = "lazy"; img.width = 88; img.height = 88;
+      li.classList.add("con-foto");
+      li.append(img);
+    }
     li.append(crear("span", "nombre", item.nombre), crear("span", "precio", item.precio ? pesos(item.precio) : "Consultar"));
     if (item.detalle) li.append(crear("p", "detalle", item.detalle));
-    if (item.precio && LOCAL.whatsapp) {
+    if (item.agotado) li.append(crear("p", "agotado", "Sin stock por ahora"));
+    else if (item.precio && LOCAL.whatsapp) {
       const b = crear("button", "sumar", "Agregar");
       b.type = "button";
       b.setAttribute("aria-label", `Agregar ${item.nombre}`);
@@ -114,9 +124,20 @@ MENU.forEach(({ categoria, items }, i) => {
   const a = crear("a", "", categoria); a.href = `#cat-${i}`;
   $("categorias").append(a);
 });
-$("categorias").hidden = !MENU.length;
-$("sin-menu").hidden = Boolean(MENU.length);
+$("categorias").hidden = !menu.length;
+$("sin-menu").hidden = Boolean(menu.length);
+}
 
 $("ver-pedido").addEventListener("click", () => $("pedido").showModal());
 $("cerrar").addEventListener("click", () => $("pedido").close());
 $("nota").addEventListener("input", actualizarEnlace);
+
+// La carta sale de la base de datos. Si no responde, se usa la copia de datos.js y se avisa.
+let carta = { horarios: LOCAL.horarios, cerradoEl: "", menu: MENU };
+try {
+  const r = await fetch("/api/carta", { signal: AbortSignal.timeout(5000) });
+  if (r.ok) carta = await r.json();
+  else if (r.status !== 404) throw new Error(r.status);
+} catch { $("desactualizada").hidden = false; }
+pintarHorarios(carta.horarios, carta.cerradoEl);
+pintarMenu(carta.menu);
