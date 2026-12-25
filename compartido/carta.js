@@ -39,6 +39,7 @@ export function validarCarta(d) {
   return { horarios, cerradoEl, menu };
 }
 
+export const limpiarNombre = (v) => texto(v, 40, "el nombre", true);
 export const fotosDe = (carta) => carta.menu.flatMap((c) => c.items.map((i) => i.foto).filter(Boolean));
 
 // El tipo se decide por el contenido real del archivo, no por lo que diga quien lo sube.

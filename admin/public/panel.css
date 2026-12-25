@@ -4,7 +4,7 @@
 body{margin:0;background:var(--papel);color:var(--noche);font:1rem/1.45 Archivo,system-ui,sans-serif;padding-bottom:7rem}
 h1,h2,h3,p{margin:0}h1{font-size:1.2rem;font-weight:800;font-stretch:112%}h2{font-size:1.35rem;font-weight:800}
 header{display:flex;align-items:center;gap:.8rem;background:var(--noche);color:#fff;padding:.8rem 1rem;border-bottom:.45rem solid var(--oro)}
-header div{flex:1;min-width:0}header p{font-size:.85rem;color:#c5d5ee;overflow:hidden;text-overflow:ellipsis}header img{border-radius:.6rem}header a{color:#fff;padding:.6rem}
+header div{flex:1;min-width:0}header p{font-size:.85rem;color:#c5d5ee;overflow:hidden;text-overflow:ellipsis}header img{border-radius:.6rem}header button{background:none;color:#fff;border-color:#5b74a0}
 main{max-width:46rem;margin:auto;padding:1rem}
 section{background:#fff;border-radius:.9rem;padding:1rem;margin-bottom:1rem}
 button,.boton{display:inline-flex;align-items:center;justify-content:center;font:650 1rem Archivo,sans-serif;color:var(--noche);background:var(--papel);border:1px solid var(--linea);border-radius:.6rem;min-height:2.75rem;padding:.4rem .9rem;cursor:pointer}
@@ -32,4 +32,6 @@ dialog{border:0;border-radius:1rem;padding:1.2rem;width:min(32rem,calc(100% - 1r
 form>label:not(.llave){display:block;font-weight:700;margin:.8rem 0 .25rem}form .llave{margin:1rem 0}form .fila button{flex:1}form>.peligro{width:100%;margin-top:.7rem}
 .foto{display:flex;gap:1rem;align-items:center;margin-top:.8rem;position:relative}.foto img,.foto>p{width:7rem;height:7rem;border-radius:.7rem;object-fit:cover;flex:none}.foto>p{background:var(--papel);display:grid;place-items:center;color:var(--gris)}.foto div{display:grid;gap:.5rem}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
-#versiones{list-style:none;padding:0}#versiones li{display:flex;justify-content:space-between;align-items:center;gap:.7rem;border-bottom:1px solid var(--linea);padding:.6rem 0}#versiones small{display:block;color:var(--gris);overflow-wrap:anywhere}
+.filas{list-style:none;padding:0}.filas li{display:flex;justify-content:space-between;align-items:center;gap:.7rem;border-bottom:1px solid var(--linea);padding:.6rem 0}.filas small{display:block;color:var(--gris);overflow-wrap:anywhere}
+#accesos button{margin-top:.6rem}#invitacion{background:var(--papel);border-radius:.7rem;padding:.8rem;margin-top:.8rem;overflow-wrap:anywhere}#invitacion input{margin-top:.5rem}#a-cerrar{width:100%}
+.ingreso{max-width:26rem;margin:8vh auto 0;padding:1.4rem;text-align:center}.ingreso img{border-radius:1rem}.ingreso h1{font-size:1.7rem;margin:.8rem 0 .3rem}.ingreso button{width:100%;min-height:3.3rem;margin-top:1.2rem}.ingreso form{text-align:left;margin-top:2rem}.ingreso form button{margin-top:.8rem}.ingreso form p{margin:.3rem 0 .6rem}

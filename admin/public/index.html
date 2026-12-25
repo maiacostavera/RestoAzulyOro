@@ -14,8 +14,8 @@
 <body>
 <header>
   <img src="/img/icono.png" alt="" width="48" height="48">
-  <div><h1>Azul &amp; Oro</h1><p id="correo"></p></div>
-  <a href="/cdn-cgi/access/logout">Salir</a>
+  <div><h1>Azul &amp; Oro</h1><p id="quien"></p></div>
+  <button type="button" id="salir">Salir</button>
 </header>
 <main id="panel" hidden>
   <section>
@@ -30,7 +30,7 @@
     <p class="ayuda">Dejá vacío el turno que no abran.</p>
     <div id="horarios"></div>
   </section>
-  <section><button type="button" id="ver-historial">Ver cambios anteriores</button></section>
+  <section class="fila"><button type="button" id="ver-historial">Ver cambios anteriores</button><button type="button" id="ver-accesos">Quién puede entrar</button></section>
 </main>
 <p id="cargando" class="cargando">Cargando la carta…</p>
 <div id="barra" class="barra" hidden><button type="button" id="descartar">Descartar</button><button type="button" id="publicar" class="oro">Publicar cambios</button></div>
@@ -54,8 +54,22 @@
 <dialog id="historial" aria-labelledby="t-historial">
   <h2 id="t-historial">Cambios anteriores</h2>
   <p class="ayuda">Al volver a una versión, se publica en el momento.</p>
-  <ul id="versiones"></ul>
+  <ul id="versiones" class="filas"></ul>
   <button type="button" id="h-cerrar">Cerrar</button>
+</dialog>
+<dialog id="accesos" aria-labelledby="t-accesos">
+  <h2 id="t-accesos">Quién puede entrar</h2>
+  <ul id="lista-accesos" class="filas"></ul>
+  <form id="invitar">
+    <label for="i-nombre">Invitar a otra persona</label><input id="i-nombre" maxlength="40" required autocomplete="off" placeholder="Nombre">
+    <button type="submit" class="oro">Crear invitación</button>
+  </form>
+  <div id="invitacion" hidden>
+    <p>Mandale este enlace solo a <strong id="i-quien"></strong>. Sirve una vez y vence en un día.</p>
+    <input id="i-enlace" readonly aria-label="Enlace de invitación">
+    <button type="button" id="i-copiar">Copiar enlace</button>
+  </div>
+  <button type="button" id="a-cerrar">Cerrar</button>
 </dialog>
 </body>
 </html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ingresar | Azul &amp; Oro</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#011231">
+<link rel="icon" href="/img/icono.png" type="image/png">
+<link rel="stylesheet" href="/panel.css">
+<script type="module" src="/entrar.js"></script>
+</head>
+<body>
+<main class="ingreso">
+  <img src="/img/icono.png" alt="" width="96" height="96">
+  <h1>Azul &amp; Oro</h1>
+  <p>Entrá con el PIN o la huella de tu celular.</p>
+  <button type="button" id="entrar" class="oro">Entrar</button>
+  <p id="error" class="error" role="alert" hidden></p>
+  <form id="registro">
+    <label for="codigo">¿Primera vez en este celular?</label>
+    <p class="ayuda">Escribí el código que te dieron. Tu celular te va a pedir su PIN.</p>
+    <input id="codigo" type="password" required maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Código de acceso">
+    <button type="submit">Registrar este celular</button>
+  </form>
+</main>
+</body>
+</html>

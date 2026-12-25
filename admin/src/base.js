@@ -5,6 +5,8 @@ import { validarCarta } from "../../compartido/carta.js";
 
 const VERSIONES = 50;
 const DIA = 86_400_000;
+const HORA = 3_600_000;
+const mal = (error, estado = 400) => ({ error, estado });
 
 // Base de datos SQL. Cada guardado es una versión nueva: así se puede volver atrás.
 export class Base extends DurableObject {
@@ -14,6 +16,12 @@ export class Base extends DurableObject {
     ctx.blockConcurrencyWhile(async () => {
       this.sql.exec("CREATE TABLE IF NOT EXISTS versiones (id INTEGER PRIMARY KEY AUTOINCREMENT, creada INTEGER NOT NULL, autor TEXT NOT NULL, datos TEXT NOT NULL)");
       this.sql.exec("CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, creada INTEGER NOT NULL, tipo TEXT NOT NULL, datos BLOB NOT NULL)");
+      this.sql.exec("CREATE TABLE IF NOT EXISTS llaves (id TEXT PRIMARY KEY, nombre TEXT NOT NULL, publica BLOB NOT NULL, contador INTEGER NOT NULL, creada INTEGER NOT NULL, usada INTEGER NOT NULL)");
+      this.sql.exec("CREATE TABLE IF NOT EXISTS sesiones (huella TEXT PRIMARY KEY, llave TEXT NOT NULL, vence INTEGER NOT NULL)");
+      this.sql.exec("CREATE TABLE IF NOT EXISTS codigos (huella TEXT PRIMARY KEY, nombre TEXT NOT NULL, vence INTEGER NOT NULL)");
+      this.sql.exec("CREATE TABLE IF NOT EXISTS codigos_usados (huella TEXT PRIMARY KEY)");
+      this.sql.exec("CREATE TABLE IF NOT EXISTS retos (reto TEXT PRIMARY KEY, tipo TEXT NOT NULL, codigo TEXT, vence INTEGER NOT NULL)");
+      this.sql.exec("CREATE TABLE IF NOT EXISTS fallos (cuando INTEGER NOT NULL)");
       if (!this.ultima()) this.insertar(validarCarta({ horarios: LOCAL.horarios, menu: MENU }), "carga inicial");
     });
   }
@@ -49,6 +57,69 @@ export class Base extends DurableObject {
     return { id };
   }
   foto(id) { return this.sql.exec("SELECT tipo, datos FROM fotos WHERE id = ?", id).toArray()[0] ?? null; }
+
+  // ---- Ingreso. Sesiones y códigos se guardan solo como huella (SHA-256). ----
+  uno(consulta, ...v) { return this.sql.exec(consulta, ...v).toArray()[0] ?? null; }
+
+  sesion(huella) {
+    return this.uno("SELECT l.id, l.nombre FROM sesiones s JOIN llaves l ON l.id = s.llave WHERE s.huella = ? AND s.vence > ?", huella, Date.now());
+  }
+  cerrarSesion(huella) { this.sql.exec("DELETE FROM sesiones WHERE huella = ?", huella); }
+
+  guardarReto(reto, tipo, codigo) {
+    this.sql.exec("DELETE FROM retos WHERE vence < ?", Date.now());
+    this.sql.exec("DELETE FROM retos WHERE rowid NOT IN (SELECT rowid FROM retos ORDER BY rowid DESC LIMIT 500)");
+    this.sql.exec("INSERT INTO retos (reto, tipo, codigo, vence) VALUES (?, ?, ?, ?)", reto, tipo, codigo, Date.now() + 5 * 60_000);
+  }
+  // Cada reto sirve una vez: se borra al usarlo.
+  tomarReto(reto, tipo) { return this.uno("DELETE FROM retos WHERE reto = ? AND tipo = ? AND vence > ? RETURNING codigo", reto, tipo, Date.now()); }
+
+  nombreDelCodigo(huella, inicial) {
+    if (huella === inicial && !this.uno("SELECT 1 FROM codigos_usados WHERE huella = ?", huella)) return "Administración";
+    return this.uno("SELECT nombre FROM codigos WHERE huella = ? AND vence > ?", huella, Date.now())?.nombre;
+  }
+  revisarCodigo(huella, inicial) {
+    const desde = Date.now() - HORA;
+    this.sql.exec("DELETE FROM fallos WHERE cuando < ?", desde);
+    if (this.uno("SELECT COUNT(*) AS n FROM fallos").n >= 20) return mal("Hubo muchos intentos fallidos. Esperá una hora.", 429);
+    const nombre = this.nombreDelCodigo(huella, inicial);
+    if (nombre) return { nombre };
+    this.sql.exec("INSERT INTO fallos (cuando) VALUES (?)", Date.now());
+    return mal("El código no es válido, ya se usó o venció.", 403);
+  }
+  registrar(codigo, inicial, llave, sesion, vence) {
+    return this.ctx.storage.transactionSync(() => {
+      const nombre = this.nombreDelCodigo(codigo, inicial);
+      if (!nombre) return mal("El código no es válido, ya se usó o venció.", 403);
+      if (this.llave(llave.id)) return mal("Ese dispositivo ya está registrado.");
+      if (this.uno("SELECT COUNT(*) AS n FROM llaves").n >= 10) return mal("Hay demasiados dispositivos registrados.");
+      this.sql.exec("DELETE FROM codigos WHERE huella = ?", codigo);
+      this.sql.exec("INSERT OR IGNORE INTO codigos_usados (huella) VALUES (?)", codigo);
+      this.sql.exec("INSERT INTO llaves (id, nombre, publica, contador, creada, usada) VALUES (?, ?, ?, ?, ?, ?)", llave.id, nombre, llave.publica, llave.contador, Date.now(), Date.now());
+      return this.abrirSesion(sesion, vence, llave.id, llave.contador);
+    });
+  }
+  llave(id) { return this.uno("SELECT id, publica, contador FROM llaves WHERE id = ?", id); }
+  abrirSesion(huella, vence, llave, contador) {
+    if (!this.llave(llave)) return mal("Este dispositivo no tiene acceso al panel.", 403);
+    this.sql.exec("DELETE FROM sesiones WHERE vence < ?", Date.now());
+    this.sql.exec("UPDATE llaves SET contador = ?, usada = ? WHERE id = ?", contador, Date.now(), llave);
+    this.sql.exec("INSERT INTO sesiones (huella, llave, vence) VALUES (?, ?, ?)", huella, llave, vence);
+    return { ok: true };
+  }
+  accesos() { return this.sql.exec("SELECT id, nombre, creada, usada FROM llaves ORDER BY creada").toArray(); }
+  invitar(huella, nombre) {
+    this.sql.exec("DELETE FROM codigos WHERE vence < ?", Date.now());
+    if (this.uno("SELECT COUNT(*) AS n FROM codigos").n >= 10) return mal("Hay muchas invitaciones sin usar. Vencen solas en un día.");
+    this.sql.exec("INSERT INTO codigos (huella, nombre, vence) VALUES (?, ?, ?)", huella, nombre, Date.now() + DIA);
+    return { ok: true };
+  }
+  quitarAcceso(id, propio) {
+    if (id === propio) return mal("No podés quitarte el acceso a vos.");
+    this.sql.exec("DELETE FROM sesiones WHERE llave = ?", id);
+    this.sql.exec("DELETE FROM llaves WHERE id = ?", id);
+    return { ok: true };
+  }
 
   // Conserva las últimas versiones y borra fotos que ninguna de ellas usa (con un día de gracia).
   limpiar() {

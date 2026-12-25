@@ -30,8 +30,7 @@ function avisar(texto, mal) {
 async function pedir(ruta, opciones = {}) {
   let r;
   try { r = await fetch(ruta, { ...opciones, redirect: "manual" }); } catch { throw new Error("No hay conexión. Tus cambios siguen acá, probá de nuevo."); }
-  // Si venció el ingreso, Access redirige a su página.
-  if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) throw new Error("Se venció tu ingreso. Recargá la página para entrar otra vez: tus cambios quedan guardados en este dispositivo.");
+  if (r.status === 401) throw new Error("Se venció tu ingreso. Recargá la página para entrar otra vez: tus cambios quedan guardados en este dispositivo.");
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error ?? "Algo falló. Probá de nuevo en un momento.");
   return d;
@@ -211,11 +210,48 @@ $("ver-historial").addEventListener("click", async () => {
   } catch (e) { avisar(e.message, true); }
 });
 $("h-cerrar").addEventListener("click", () => $("historial").close());
+$("salir").addEventListener("click", async () => {
+  if (cambiado() && !confirm("Tenés cambios sin publicar. ¿Salir igual?")) return;
+  try { await enviar("/api/salir", "POST", {}); sessionStorage.clear(); original = JSON.stringify(carta); location.replace("/entrar"); } catch (e) { avisar(e.message, true); }
+});
+
+async function listarAccesos() {
+  const f = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", dateStyle: "medium" });
+  $("lista-accesos").replaceChildren(...(await pedir("/api/accesos")).map((a) => {
+    const li = crear("li"), s = crear("span", "", a.nombre);
+    s.append(crear("small", "", `Último ingreso: ${f.format(a.usada)}`));
+    li.append(s, a.propio ? crear("strong", "", "Sos vos") : boton("Quitar", async () => {
+      if (!confirm(`¿Quitarle el acceso a ${a.nombre}?`)) return;
+      try { await enviar("/api/quitar-acceso", "POST", { id: a.id }); await listarAccesos(); } catch (e) { alert(e.message); }
+    }, "peligro", `Quitar acceso a ${a.nombre}`));
+    return li;
+  }));
+}
+$("ver-accesos").addEventListener("click", async () => {
+  $("invitacion").hidden = true;
+  try { await listarAccesos(); $("accesos").showModal(); } catch (e) { avisar(e.message, true); }
+});
+$("a-cerrar").addEventListener("click", () => $("accesos").close());
+$("invitar").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const nombre = $("i-nombre").value.trim();
+  try {
+    const { codigo } = await enviar("/api/invitar", "POST", { nombre });
+    // El código va después del # para que no quede en ningún registro del servidor.
+    $("i-enlace").value = `${location.origin}/entrar#${codigo}`;
+    $("i-quien").textContent = nombre;
+    $("invitacion").hidden = false; $("i-nombre").value = "";
+  } catch (e) { alert(e.message); }
+});
+$("i-copiar").addEventListener("click", async () => {
+  $("i-enlace").select();
+  try { await navigator.clipboard.writeText($("i-enlace").value); $("i-copiar").textContent = "Copiado"; setTimeout(() => { $("i-copiar").textContent = "Copiar enlace"; }, 2000); } catch { /* queda seleccionado para copiar a mano */ }
+});
 addEventListener("beforeunload", (e) => { if (carta && cambiado()) e.preventDefault(); });
 
 try {
   const d = await pedir("/api/carta");
-  $("correo").textContent = d.correo;
+  $("quien").textContent = d.nombre;
   const b = JSON.parse(sessionStorage.getItem("borrador") ?? "null");
   recibir(d);
   if (b?.version === version) { carta = b.carta; dibujar(); avisar("Recuperamos los cambios que no habías publicado."); }

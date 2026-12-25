@@ -1,6 +1,6 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
-import { CartaInvalida, ID_FOTO, tipoDeImagen, validarCarta } from "../../compartido/carta.js";
-import { quienEs } from "./acceso.js";
+import { CartaInvalida, ID_FOTO, limpiarNombre, tipoDeImagen, validarCarta } from "../../compartido/carta.js";
+import { azar, huella, rutaDeIngreso, salir, sesion } from "./ingreso.js";
 export { Base } from "./base.js";
 
 const base = (env) => env.BASE.get(env.BASE.idFromName("azulyoro"));
@@ -17,7 +17,13 @@ const SEGURIDAD = {
 };
 const json = (datos, estado = 200) => Response.json(datos, { status: estado });
 const fallo = (error, estado) => json({ error }, estado);
-const resultado = (r) => (r.error ? fallo(r.error, r.estado) : json(r));
+function resultado({ cookie, ...r }) {
+  const res = r.error ? fallo(r.error, r.estado) : json(r);
+  if (cookie) res.headers.set("Set-Cookie", cookie);
+  return res;
+}
+// Lo único visible sin haber ingresado: la pantalla de ingreso.
+const ABIERTO = new Set(["/entrar", "/entrar.js", "/panel.css", "/fonts/archivo.woff2", "/img/icono.png"]);
 
 // Lee el cuerpo sin pasarse nunca del máximo, diga lo que diga Content-Length.
 async function cuerpo(request, max) {
@@ -32,15 +38,35 @@ async function cuerpo(request, max) {
   return todo;
 }
 
-async function atender(request, env) {
-  const quien = await quienEs(request, env);
-  if (quien.estado === 503) return new Response("El panel todavía no está configurado.", { status: 503 });
-  if (!quien.correo) return new Response("No tenés permiso para entrar.", { status: 403 });
+async function leerJson(request, max) {
+  const datos = await cuerpo(request, max);
+  if (!datos) return null;
+  try { return JSON.parse(new TextDecoder().decode(datos)); } catch { return null; }
+}
 
+async function atender(request, env) {
   const url = new URL(request.url), ruta = `${request.method} ${url.pathname}`;
   if (!["GET", "HEAD"].includes(request.method) && request.headers.get("Origin") !== url.origin) return fallo("Pedido no permitido.", 403);
 
-  if (ruta === "GET /api/carta") return json({ ...(await base(env).leer()), correo: quien.correo });
+  if (request.method === "GET" && ABIERTO.has(url.pathname)) return env.ASSETS.fetch(request);
+  if (ruta.startsWith("POST /acceso/")) return resultado(await rutaDeIngreso(url.pathname, await leerJson(request, 20_000), url, env, base(env)));
+
+  // De acá en adelante, solo con una sesión válida.
+  const quien = await sesion(request, base(env));
+  if (!quien) return request.method === "GET" && url.pathname === "/" ? new Response(null, { status: 302, headers: { Location: "/entrar" } }) : fallo("Tenés que ingresar.", 401);
+
+  if (ruta === "POST /api/salir") return resultado(await salir(request, base(env)));
+  if (ruta === "GET /api/accesos") return json((await base(env).accesos()).map((a) => ({ ...a, propio: a.id === quien.id })));
+  if (ruta === "POST /api/invitar") {
+    const nombre = limpiarNombre((await leerJson(request, 2000))?.nombre), codigo = azar(18);
+    const r = await base(env).invitar(await huella(codigo), nombre);
+    return resultado(r.error ? r : { codigo });
+  }
+  if (ruta === "POST /api/quitar-acceso") {
+    const id = (await leerJson(request, 2000))?.id;
+    return typeof id === "string" ? resultado(await base(env).quitarAcceso(id, quien.id)) : fallo("Pedido no válido.", 400);
+  }
+  if (ruta === "GET /api/carta") return json({ ...(await base(env).leer()), nombre: quien.nombre });
   if (ruta === "GET /api/historial") return json(await base(env).historial());
   if (ruta === "POST /api/fotos") {
     const datos = await cuerpo(request, FOTO_MAX);
@@ -49,13 +75,10 @@ async function atender(request, env) {
     return tipo ? resultado(await base(env).subirFoto(tipo, datos)) : fallo("El archivo no es una foto válida.", 400);
   }
   if (ruta === "PUT /api/carta" || ruta === "POST /api/restaurar") {
-    const datos = await cuerpo(request, CARTA_MAX);
-    if (!datos) return fallo("La carta es demasiado grande.", 413);
-    let d;
-    try { d = JSON.parse(new TextDecoder().decode(datos)); } catch { return fallo("Pedido no válido.", 400); }
+    const d = await leerJson(request, CARTA_MAX);
     if (!Number.isInteger(d?.version)) return fallo("Pedido no válido.", 400);
-    if (request.method === "PUT") return resultado(await base(env).guardar(d.version, validarCarta(d.carta), quien.correo));
-    return Number.isInteger(d.id) ? resultado(await base(env).restaurar(d.id, d.version, quien.correo)) : fallo("Pedido no válido.", 400);
+    if (request.method === "PUT") return resultado(await base(env).guardar(d.version, validarCarta(d.carta), quien.nombre));
+    return Number.isInteger(d.id) ? resultado(await base(env).restaurar(d.id, d.version, quien.nombre)) : fallo("Pedido no válido.", 400);
   }
   if (ruta.startsWith("GET /foto/")) {
     const id = url.pathname.slice(6), f = ID_FOTO.test(id) && (await base(env).foto(id));
