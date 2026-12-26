@@ -89,3 +89,6 @@ input::-webkit-date-and-time-value{text-align:center;margin:0}input::-webkit-dat
 @media(max-width:480px){h2{font-size:1.45rem}}
 .chips-fijas{grid-template-columns:repeat(6,minmax(0,1fr))}.chips-fijas button{grid-column:span 2}.chips-fijas button:nth-child(n+4){grid-column:span 3}
 @media(min-width:700px){.chips-fijas{grid-template-columns:repeat(5,minmax(0,1fr))}.chips-fijas button:nth-child(n){grid-column:auto}}
+.tocable{align-self:flex-start;justify-self:start;min-height:2.75rem;margin:.15rem 0;padding:.25rem .8rem;background:none;border:1px solid #3d5f9e;border-radius:.7rem;color:var(--oro);font-size:1.1rem;font-weight:800}
+.tocable::after{content:"";width:.85rem;height:.85rem;margin-left:.55rem;background:var(--gris);-webkit-mask:url(/img/lapiz.svg) center/contain no-repeat;mask:url(/img/lapiz.svg) center/contain no-repeat}
+#p-precio{font-size:1.6rem;font-weight:800;text-align:center}#p-ayuda{margin-top:.7rem}

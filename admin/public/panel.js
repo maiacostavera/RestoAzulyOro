@@ -31,6 +31,14 @@ function icono(d) {
   return svg;
 }
 
+function leerPrecio(escrito) {
+  if (!escrito) return { precio: null };
+  const limpio = escrito.replace(/^\$\s*/, "");
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(limpio)) return { error: "Escribí el precio solo con números, sin centavos. Por ejemplo: 10.000" };
+  const precio = Number(limpio.replaceAll(".", ""));
+  return precio === 0 || precio > 10_000_000 ? { error: "Revisá el precio." } : { precio };
+}
+
 function tarjeta(c, p, j) {
   const li = crear("li", p.agotado ? "sin-stock" : "");
   // Tocar la foto abre directamente la cámara o la galería.
@@ -58,7 +66,7 @@ function tarjeta(c, p, j) {
     stock.append(llave, texto);
     pie.append(stock, boton("Editar", () => editar(c, p), "", `Editar ${p.nombre}`));
   }
-  datos.append(crear("strong", "", p.nombre), crear("span", "precio", pesos(p.precio)), pie);
+  datos.append(crear("strong", "", p.nombre), boton(pesos(p.precio), () => cambiarPrecio(p), "precio tocable", `Cambiar precio de ${p.nombre}, ahora ${pesos(p.precio)}`), pie);
   li.append(foto, datos);
   return li;
 }
@@ -204,11 +212,9 @@ $("formulario").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const nombre = $("e-nombre").value.trim(), escrito = $("e-precio").value.trim();
   // Se aceptan "10000", "10.000" y "$ 10.000". Cualquier otra cosa se avisa, no se adivina.
-  const limpio = escrito.replace(/^\$\s*/, "");
   if (!nombre) return errorEditor("Falta el nombre.");
-  if (escrito && !/^(\d+|\d{1,3}(\.\d{3})+)$/.test(limpio)) return errorEditor("Escribí el precio solo con números, sin centavos. Por ejemplo: 10.000");
-  const precio = escrito ? Number(limpio.replaceAll(".", "")) : null;
-  if (precio === 0 || precio > 10_000_000) return errorEditor("Revisá el precio.");
+  const { precio, error } = leerPrecio(escrito);
+  if (error) return errorEditor(error);
   $("e-listo").disabled = true;
   try {
     if (fotoNueva) { actual.foto = await subir(fotoNueva); fotoNueva = null; }
@@ -226,7 +232,7 @@ $("formulario").addEventListener("submit", async (ev) => {
 $("cerrado").addEventListener("change", () => { carta.cerradoEl = $("cerrado").checked ? hoy() : ""; revisar(); });
 $("copiar").addEventListener("click", () => { for (const d of SEMANA) carta.horarios[d] = structuredClone(carta.horarios[1]); dibujar(); });
 $("descartar").addEventListener("click", () => { if (confirm("¿Descartar los cambios sin publicar?")) { carta = JSON.parse(original); dibujar(); } });
-$("publicar").addEventListener("click", async () => {
+async function publicar() {
   $("publicar").disabled = true;
   carta.menu = carta.menu.filter((c) => c.categoria.trim() || c.items.length);
   const enviada = JSON.stringify(carta);
@@ -237,6 +243,32 @@ $("publicar").addEventListener("click", async () => {
     avisar("Listo, ya está publicado.");
   } catch (e) { avisar(e.message, true); }
   $("publicar").disabled = false;
+}
+$("publicar").addEventListener("click", publicar);
+
+// Cambio rápido de precio. Si no hay otros cambios pendientes, se publica en el momento.
+let conPrecio;
+function cambiarPrecio(p) {
+  conPrecio = p;
+  $("p-nombre").textContent = p.nombre;
+  $("p-precio").value = p.precio ? p.precio.toLocaleString("es-AR") : "";
+  $("p-error").hidden = true;
+  $("p-ayuda").textContent = cambiado() ? "Tenés otros cambios sin publicar: este se suma y se publican todos juntos." : "Los clientes lo ven apenas abren o recargan la página.";
+  $("p-guardar").textContent = cambiado() ? "Guardar" : "Publicar precio";
+  $("cambio-precio").showModal();
+  $("p-precio").select();
+}
+$("p-cancelar").addEventListener("click", () => $("cambio-precio").close());
+$("f-precio").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const { precio, error } = leerPrecio($("p-precio").value.trim());
+  if (error) { $("p-error").textContent = error; $("p-error").hidden = false; return; }
+  $("cambio-precio").close();
+  if (precio === conPrecio.precio) return;
+  const directo = !cambiado();
+  conPrecio.precio = precio;
+  dibujar();
+  if (directo) await publicar(); else avisar("Precio guardado. Tocá Publicar cambios para que se vea.");
 });
 $("ver-historial").addEventListener("click", async () => {
   if (cambiado()) return avisar("Primero publicá o descartá los cambios que tenés.", true);

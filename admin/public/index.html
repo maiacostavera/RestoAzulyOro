@@ -99,6 +99,15 @@
     <div class="fila final"><button type="button" id="n-cancelar">Cancelar</button><button type="submit" class="oro">Guardar</button></div>
   </form>
 </dialog>
+<dialog id="cambio-precio" aria-labelledby="p-nombre">
+  <form id="f-precio" method="dialog">
+    <h2 id="p-nombre"></h2>
+    <label for="p-precio">Precio en pesos</label><input id="p-precio" inputmode="numeric" autocomplete="off" placeholder="Vacío: dice Consultar">
+    <p id="p-error" class="error" role="alert" hidden></p>
+    <p id="p-ayuda" class="ayuda"></p>
+    <div class="fila final"><button type="button" id="p-cancelar">Cancelar</button><button type="submit" id="p-guardar" class="oro">Publicar precio</button></div>
+  </form>
+</dialog>
 <dialog id="historial" aria-labelledby="t-historial">
   <h2 id="t-historial">Cambios anteriores</h2>
   <p class="ayuda">Al volver a una versión, se publica en el momento.</p>
